@@ -4,7 +4,7 @@ import { CARDS } from './engine.js';
 
 export const LIMITS = { min: 3, max: 14, robots: 6, program: 8, round: 10, name: 40, tip: 140 };
 export const PLAY = ['both', 'race', 'team'];   // how several players may play a level
-export const TILES = '.~*#^>v<nesw=urdl-\\|/TDSGbBx123456789';
+export const TILES = '.~*#^>v<nesw=urdl-\\|/TDSGbBxOP123456789';
 const FACES = 'NESW';
 
 const count = (level, c) => level.map.join('').split(c).length - 1;
@@ -20,6 +20,9 @@ export function problems(level) {
   const powered = [...'nesw=D'].some((c) => count(level, c)) || level.robots.some((r) => r.powered);
   if (powered && !count(level, 'T')) found.push('Add a light target, so the doors, bridges, lamp belts and sleepy robots can work.');
   if (count(level, 'T') && ![...'urdl'].some((c) => count(level, c))) found.push('Add a laser to light the target.');
+  if (count(level, 'O') !== 1 || count(level, 'P') !== 1) {
+    if (count(level, 'O') || count(level, 'P')) found.push('Portals come in pairs: use one orange and one blue.');
+  }
   if (level.robots.some((r) => !r.program.length)) found.push('Give every robot at least one card.');
   const numbers = level.map.join('').replace(/[^1-9]/g, '').split('').sort().join('');
   if (numbers !== '123456789'.slice(0, numbers.length)) found.push('Checkpoints must count up from 1.');

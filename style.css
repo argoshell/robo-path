@@ -137,6 +137,12 @@ main { display: grid; gap: 14px; }
 .other li svg { width: 26px; height: 26px; }
 .other li.next { box-shadow: 0 0 0 2px var(--foam), 0 0 0 5px var(--ink); }
 
+.swirl { animation: swirl 2.4s linear infinite; }
+@keyframes swirl { to { transform: rotate(360deg); } }
+.sparks { opacity: 0; }
+.thing.warp { transition: transform .38s ease-in-out; }
+.thing.warp.still { transition: none; }
+
 /* ---------- Several players ---------- */
 .halo { fill: none; stroke: #14303a; stroke-width: 7; opacity: 0; }
 .turn .halo { opacity: 1; animation: halo .8s ease-in-out infinite alternate; }

@@ -45,6 +45,13 @@ const ART = {
     <g class="shut"><rect x="-44" y="-22" width="88" height="44" rx="6" fill="#ffcf4d" stroke="#14303a" stroke-width="6"/>
     <path d="M-26 19-8-19M-2 19 16-19M22 19 36-10" stroke="#14303a" stroke-width="9"/></g>`,
 };
+// The two portals swirl opposite ways, so they can be told apart without color.
+const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => `<circle transform="rotate(${d})" cy="-40" r="7"/>`).join('');
+const portal = (color, light, way) => `${FLOOR}<circle r="42" fill="${color}" stroke="#14303a" stroke-width="4"/><circle r="31" fill="#14303a"/>
+  <g transform="scale(${way} 1)"><path class="swirl" d="M0 0C4-14 22-12 25 4M0 0C14 4 12 22-4 25M0 0C-4 14-22 12-25-4M0 0C-14-4-12-22 4-25" fill="none" stroke="${light}" stroke-width="7" stroke-linecap="round"/></g>
+  <g class="sparks" fill="${light}" stroke="${color}" stroke-width="3">${SPARKS}</g>`;
+ART.O = portal('#f0780f', '#ffc27a', 1);
+ART.P = portal('#1f78e0', '#8fd0ff', -1);
 // Three arrows per tile, sliding by one arrow and repeating, so they flow from belt to belt without a jump.
 const TREAD = [0, 1, 2, 3].map((n) => `M-20 ${-32 + (n * CELL) / 3} 0 ${-50 + (n * CELL) / 3} 20 ${-32 + (n * CELL) / 3}`).join('');
 const LAMP = '<circle class="lamp" cx="31" cy="-31" r="9" stroke="#14303a" stroke-width="4"/>';
@@ -77,11 +84,13 @@ export const otherArt = (i) => robotArt(other(i).body, other(i).plate) + LIDS;
 
 /* ---------- the board ---------- */
 let origin;                // the state as first drawn
+const warping = new Set(); // things now inside a portal
 const jumps = new Map();   // how often each thing has been put back, to know when not to slide
 
 export function drawBoard(board, state) {
   origin = state;
   jumps.clear();
+  warping.clear();
   const tiles = [...board.tiles].filter(([, c]) => c !== '~');
   const group = (raised) => tiles.filter(([, c]) => 'urdlT#'.includes(c) === raised).map(([k, c]) => {
     const [x, y] = k.split(',').map(Number);
@@ -109,10 +118,31 @@ function place(id, e, fresh) {
   const el = $(id);
   const still = fresh || jumps.get(id) !== e.jumps;
   jumps.set(id, e.jumps);
+  const pose = (turn, scale) => {
+    el.style.transform = `translate(${mid(e.x)}px, ${mid(e.y)}px) rotate(${(e.angle ?? 0) * 90 + turn}deg) scale(${scale})`;
+  };
   el.classList.toggle('still', still);
   el.classList.toggle('under', !!e.sunk);
-  el.style.transform = `translate(${mid(e.x)}px, ${mid(e.y)}px) rotate(${(e.angle ?? 0) * 90}deg) scale(${e.sunk ? 0.5 : 1})`;
+  el.classList.toggle('warp', !!e.warp || warping.has(id));
+  if (still && warping.delete(id)) pose(-360, 0);   // come out of the portal tiny and spinning, then grow
+  else if (still) pose(0, e.sunk ? 0.5 : 1);
   if (still) { el.getBoundingClientRect(); el.classList.remove('still'); }
+  if (e.warp) {
+    warping.add(id);
+    pose(360, 0);
+  } else pose(0, e.sunk ? 0.5 : 1);
+}
+
+// Sparks fly from the portal that was entered, then from the other one.
+function sparkle(board, s) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const entered = [...s.players, ...s.npcs, ...s.boxes].filter((e) => e.warp).map((e) => `${e.x},${e.y}`);
+  for (const { x, y } of Object.values(board.portals)) {
+    const tile = `${x},${y}`;
+    $('board').querySelector(`[data-tile="${tile}"] .sparks`).animate(
+      [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.9) rotate(90deg)' }],
+      { duration: 700, delay: entered.includes(tile) ? 150 : 550, easing: 'ease-out' });
+  }
 }
 
 export function show(board, s, fresh = false) {
@@ -125,6 +155,7 @@ export function show(board, s, fresh = false) {
     $(`npc${i}`).classList.toggle('asleep', r.powered && !s.open);
   });
   s.boxes.forEach((b, i) => place(`box${i}`, b, fresh));
+  if (warping.size) sparkle(board, s);
   document.querySelectorAll('.mirror .bar').forEach((bar, i) => {
     bar.classList.toggle('still', fresh);
     bar.style.transform = `rotate(${(origin.mirrors[i].turn + (s.mirrors[i].angle ?? 0)) * 45}deg)`;

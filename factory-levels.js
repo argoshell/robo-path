@@ -107,6 +107,39 @@ export const FACTORY = [
     robots: [{ x: 4, y: 4, facing: 'S', program: ['F1', 'W'], powered: true }],
   },
 
+  // Portals: O is orange, P is blue. Things keep the way they were going.
+  {
+    name: 'First hop', part: 'Portals', facing: 'E', round: 4,
+    tip: 'Drive onto a portal and I hop to the other one! How else could I get over the water?',
+    map: ['S.O~~~~', '~~~~~~~', '~~~~P.G'],
+  },
+  {
+    name: 'Same way out', part: 'Portals', facing: 'E', round: 5,
+    tip: 'I come out facing the way I went in, and I keep rolling. Watch out for the trap!',
+    map: ['S.O####', '#######', '..P..*.', '###.###', '...G...'],
+  },
+  {
+    name: 'Portal post', part: 'Portals', facing: 'E', round: 5,
+    tip: 'Boxes can go through portals too. Push this one in and see where it comes out.',
+    map: ['SB.O###', '#######', 'P...x.G', '.......'],
+  },
+  {
+    name: 'Bend the light', part: 'Portals', facing: 'E', round: 5,
+    tip: 'Light goes through portals as well! Bump the mirror and see where the beam comes out.',
+    map: ['#d#####', 'S-.O.##', '.......', '#####D#', 'P..T#.G'],
+  },
+  {
+    name: 'Plug the portal', part: 'Portals', facing: 'N', round: 5,
+    tip: 'A beam from the portal is in my way. What could stop the light before it goes in?',
+    map: ['r.....O', '..B....', '..S....', '.......', 'P......', '###G###'],
+  },
+  {
+    name: 'Round and round', part: 'Portals', facing: 'S', round: 5,
+    tip: 'The purple robot goes in one portal and out of the other, for ever. Hop in when there is a gap!',
+    map: ['#S#####', 'P.....O', '#####G#'],
+    robots: [{ x: 3, y: 1, facing: 'E', program: ['F1'] }],
+  },
+
   // Missions: bigger boards that combine the machines
   // play says how several players may play: 'race', 'team' or, if left out, both. Boxes are shared, so those levels are for teams.
   {

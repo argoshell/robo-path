@@ -6,6 +6,7 @@ export const HEARTS = 3;
 const BELTS = '^>v<';                 // same order as DIRS
 const POWER_BELTS = 'nesw';           // run only while the light is on
 const EMITTERS = 'urdl';              // laser firing up, right, down, left
+const PORTALS = 'OP';                 // orange and blue
 const MIRRORS = '-\\|/';              // each is the one before, turned clockwise
 const key = (x, y) => `${x},${y}`;
 const facing = (e) => ((e.angle % 4) + 4) % 4;   // angle counts quarter turns and never wraps, so turns animate the short way
@@ -17,7 +18,7 @@ const facing = (e) => ((e.angle % 4) + 4) % 4;   // angle counts quarter turns a
 export function load(level, playerCount = 1, mode = 'team') {
   const board = {
     w: Math.max(...level.map.map((r) => r.length)), h: level.map.length,
-    tiles: new Map(), checkpoints: 0, batteries: 0, spots: [], emitters: [], sensors: [],
+    tiles: new Map(), checkpoints: 0, batteries: 0, spots: [], emitters: [], sensors: [], portals: {},
   };
   const state = { mode: playerCount > 1 ? mode : 'solo', players: [], npcs: [], boxes: [], mirrors: [], bridges: [], open: false, beams: [], lit: [], end: null };
   let start;
@@ -27,6 +28,7 @@ export function load(level, playerCount = 1, mode = 'team') {
     if (c === 'B') { state.boxes.push({ x, y, home: { x, y }, jumps: 0 }); tile = '.'; }
     if (MIRRORS.includes(c)) { state.mirrors.push({ x, y, turn: MIRRORS.indexOf(c) }); tile = 'm'; }
     if (c === '=') state.bridges.push({ x, y, up: false });
+    if (PORTALS.includes(c)) board.portals[c] = { x, y };
     if (c === 'x') board.spots.push({ x, y });
     if (c === 'b') board.batteries++;
     if (c === 'T') board.sensors.push(key(x, y));
@@ -78,6 +80,8 @@ function isHazard(board, s, x, y) {
   const t = tileAt(board, x, y);
   return t === '~' || t === '*' || (t === '=' && !bridgeUp(s, x, y));
 }
+// Where something ends up when it enters a tile: a portal leads to the other one. Undefined if it is not a portal.
+const exit = (board, x, y) => board.portals[{ O: 'P', P: 'O' }[tileAt(board, x, y)]];
 const things = (s) => [...s.players, ...s.npcs, ...s.boxes];
 const thingAt = (s, x, y) => things(s).find((e) => !e.sunk && e.x === x && e.y === y);
 export const doorOpen = (s, x, y) => s.open || !!thingAt(s, x, y);
@@ -113,7 +117,7 @@ function trace(board, s) {
   const lit = new Set();
   for (const { x: ex, y: ey, dir: ed } of board.emitters) {
     let [x, y, dir] = [ex, ey, ed];
-    const points = [[x, y]];
+    let points = [[x, y]];
     const seen = new Set();
     for (;;) {
       x += DX[dir];
@@ -131,6 +135,16 @@ function trace(board, s) {
         if (next === null) break;
         dir = next;
         continue;
+      }
+      const through = !thingAt(s, x, y) && exit(board, x, y);
+      if (through) {
+        const step = `${key(x, y)},${dir}`;
+        points.push([x, y]);
+        if (seen.has(step)) break;    // going round for ever
+        seen.add(step);
+        beams.push(points);
+        ({ x, y } = through);
+        points = [[x, y]];
       }
       const thing = thingAt(s, x, y);
       if (thing || isSolid(board, s, x, y)) {
@@ -162,15 +176,22 @@ function refreshLasers(board, s) {
 }
 
 /* ---------- moving ---------- */
-function shove(board, s, e, dir) {
-  const x = e.x + DX[dir];
-  const y = e.y + DY[dir];
-  if (isSolid(board, s, x, y)) return false;
-  const other = thingAt(s, x, y);
-  if (other && !shove(board, s, other, dir)) return false;
-  e.x = x;
-  e.y = y;
+// chain holds the things already being pushed: portals can lead a push back to where it began.
+function shove(board, s, e, dir, chain = []) {
+  const step = { x: e.x + DX[dir], y: e.y + DY[dir] };
+  if (isSolid(board, s, step.x, step.y)) return false;
+  const to = exit(board, step.x, step.y) ?? step;
+  const other = thingAt(s, to.x, to.y);
+  if (other && (other === e || chain.includes(other) || !shove(board, s, other, dir, [...chain, e]))) return false;
+  enter(e, step, to);
   return true;
+}
+
+// Moves something onto a tile. via remembers the portal it went in by, until that has been shown.
+function enter(e, step, to) {
+  if (to !== step) e.via = step;
+  e.x = to.x;
+  e.y = to.y;
 }
 
 // Drives one tile ahead. Returns 'moved', 'bump' (turned a mirror) or 'blocked'.
@@ -191,7 +212,7 @@ function freeSpot(board, s, from) {
   const queue = [from];
   const seen = new Set([key(from.x, from.y)]);
   for (const { x, y } of queue) {
-    if (!isHazard(board, s, x, y) && !isSolid(board, s, x, y) && !thingAt(s, x, y)) return { x, y };
+    if (!isHazard(board, s, x, y) && !isSolid(board, s, x, y) && !exit(board, x, y) && !thingAt(s, x, y)) return { x, y };
     for (let d = 0; d < 4; d++) {
       const n = { x: x + DX[d], y: y + DY[d] };
       if (seen.has(key(n.x, n.y)) || !board.tiles.has(key(n.x, n.y))) continue;
@@ -244,6 +265,16 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
 
   // After anything moves: pick things up, update lasers, show it, then deal with beams and falls.
   const settle = (kind) => {
+    const hopping = things(s).filter((e) => e.via);
+    if (hopping.length) {
+      if (record) {
+        // First show them going into the portal; the next frame has them at the other one.
+        const now = copy(s);
+        for (const e of things(now)) if (e.via) Object.assign(e, e.via, { warp: true });
+        frames.push({ kind: 'portal', state: now });
+      }
+      for (const e of hopping) { delete e.via; e.jumps++; }
+    }
     for (const p of s.players) {
       const t = tileAt(board, p.x, p.y);
       if (t === 'b' && !p.got.includes(key(p.x, p.y))) { p.got.push(key(p.x, p.y)); kind = 'pickup'; }
@@ -303,6 +334,7 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
         if (r !== 'moved' || s.end) break;
         if (inBeam(p)) {
           // A beam is a barrier: bounce back out of it and lose the rest of the card.
+          if (Math.abs(p.x - from.x) + Math.abs(p.y - from.y) > 1) p.jumps++;   // back through a portal: do not slide there
           Object.assign(p, from);
           refreshLasers(board, s);
           frame('bounce');
@@ -338,7 +370,9 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
   for (const e of things(s)) {
     const t = tileAt(board, e.x, e.y);
     const d = s.open && POWER_BELTS.includes(t) ? POWER_BELTS.indexOf(t) : BELTS.indexOf(t);
-    if (d >= 0) riding.set(e, { x: e.x + DX[d], y: e.y + DY[d] });
+    if (d < 0) continue;
+    const step = { x: e.x + DX[d], y: e.y + DY[d] };
+    riding.set(e, { step, ...(exit(board, step.x, step.y) ?? step) });
   }
   for (let stuck = [null]; stuck.length;) {
     stuck = [...riding].filter(([e, to]) => {
@@ -351,7 +385,7 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
     stuck.forEach(([e]) => riding.delete(e));
   }
   if (riding.size) {
-    riding.forEach((to, e) => Object.assign(e, to));
+    riding.forEach(({ step, x, y }, e) => enter(e, step, x === step.x && y === step.y ? step : { x, y }));
     settle('belt');
   }
   if (s.end) return { state: s, frames };

@@ -5,12 +5,12 @@ import { load, beat, newRound, todo, onFlag, HEARTS } from './world.js';
 import { drawBoard, show as showBoardState, other, playerArt, PLAYERS } from './draw.js';
 import { decode } from './level.js';
 import {
-  $, wait, store, beep, soundButton, icon, cardClass, programHtml, cardButtons, levelButtons, showBoard, KEYS,
+  $, wait, store, beep, whoosh, soundButton, icon, cardClass, programHtml, cardButtons, levelButtons, showBoard, KEYS,
 } from './ui.js';
 
 const many = () => state.players.length > 1;
 const order = () => state.players.map((_, n) => (first + n) % state.players.length);
-const TIMES = { fall: 850, return: 400, zap: 650 };   // the rest take STEP_MS
+const TIMES = { portal: 500, fall: 850, return: 400, zap: 650 };   // the rest take STEP_MS
 const STEP_MS = 400;
 const NOTES = {
   moved: [520], turn: [420], wait: [380], bump: [620, 700], blocked: [200], pickup: [660, 880],
@@ -22,8 +22,9 @@ const MISSIONS = document.body.dataset.levels === 'missions';
 const LEVELS = FACTORY.filter((l) => (l.part === 'Mission') === MISSIONS);
 const PLACE = MISSIONS ? 'mission-level' : 'factory-level';   // where the last level played is kept
 const solvedNumbers = () => new Set(LEVELS.flatMap((l, i) => (finished.has(l.name) ? [i] : [])));
-// The tutorials are listed in two parts, so that each fits across a phone. Part 2 starts with the robots.
-const PART_2 = MISSIONS ? LEVELS.length : LEVELS.findIndex((l) => l.part === 'Robots');
+// The tutorials are listed in parts, so that each fits across a phone. These start parts 2 and 3.
+const PART_STARTS = MISSIONS ? [] : ['Robots', 'Portals'].map((name) => LEVELS.findIndex((l) => l.part === name));
+const partOf = (i) => PART_STARTS.filter((start) => i >= start).length;
 let part = 0;              // the part being listed
 let index = 0;             // place in LEVELS, or -1 for a level from a link or from the editor
 let custom = null;         // { kind: 'shared' | 'test', code }
@@ -106,7 +107,7 @@ function describe() {
     '#': 'Wall', '*': 'Trap', '~': 'Water', '^': 'Belt going up', '>': 'Belt going right', v: 'Belt going down', '<': 'Belt going left',
     u: 'Laser firing up', r: 'Laser firing right', d: 'Laser firing down', l: 'Laser firing left',
     n: 'Power belt going up', e: 'Power belt going right', s: 'Power belt going down', w: 'Power belt going left',
-    '=': state.open ? 'Bridge' : 'Bridge, not there now', T: 'Laser target', D: 'Door', G: 'Flag', b: 'Battery', x: 'Place for a box',
+    '=': state.open ? 'Bridge' : 'Bridge, not there now', T: 'Laser target', D: 'Door', G: 'Flag', O: 'Orange portal', P: 'Blue portal', b: 'Battery', x: 'Place for a box',
   };
   const place = (x, y) => `column ${x + 1}, row ${y + 1}`;
   const face = (e) => ['up', 'right', 'down', 'left'][((e.angle % 4) + 4) % 4];
@@ -193,7 +194,7 @@ function done() {
 
 function listLevels() {
   $('levels').innerHTML = levelButtons(LEVELS, index, solvedNumbers());
-  [...$('levels').children].forEach((li, i) => { li.hidden = (i >= PART_2) !== (part === 1); });
+  [...$('levels').children].forEach((li, i) => { li.hidden = partOf(i) !== part; });
   document.querySelectorAll('[data-part]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.part) === part));
 }
 
@@ -215,7 +216,7 @@ function restart() {
 
 function loadLevel(i) {
   index = i;
-  part = i >= PART_2 ? 1 : 0;
+  part = partOf(i);
   custom = null;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   store.set(PLACE, i);
@@ -259,7 +260,8 @@ async function play() {
     const result = beat(board, state, programs.map((cards) => cards[i]), { first });
     for (const { kind, state: s } of result.frames) {
       show(s);
-      beep(...NOTES[kind]);
+      if (kind === 'portal') whoosh();
+      else beep(...NOTES[kind]);
       s.zapped?.forEach((n) => zapped.add(n));
       await wait(TIMES[kind] ?? step);
       if (me !== runId) return;

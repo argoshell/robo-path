@@ -56,6 +56,16 @@ test('broken or tampered links are refused', () => {
   assert.throws(spoil((l) => { l.robots = Array(50).fill(l.robots[0]); }));
 });
 
+test('portals must be a pair', () => {
+  const l = good();
+  l.map = ['S.O', '...', 'P.G'];
+  assert.deepEqual(problems(l), []);
+  l.map = ['S.O', '...', 'O.G'];
+  assert.equal(problems(l).length, 1);
+  l.map = ['S.O', '...', '..G'];
+  assert.equal(problems(l).length, 1);
+});
+
 test('problems are explained', () => {
   const l = good();
   l.map = ['.D.', '.xx', '.B.'];

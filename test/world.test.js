@@ -164,6 +164,54 @@ test('Wait lets the board carry on, Stop off the flag ends the round', () => {
   assert.deepEqual([p.x, p.out], [1, 'stopped']);
 });
 
+test('portals carry robots onward, facing the same way', () => {
+  const map = ['S.O.', '....', 'P...'];
+  assert.deepEqual(pos(play({ map }, 'F2').players[0]), [0, 2]);
+  const p = play({ map }, 'F3').players[0];
+  assert.deepEqual([...pos(p), p.angle], [1, 2, 1]);
+});
+
+test('boxes, belts and other robots use portals too', () => {
+  assert.deepEqual(pos(play({ map: ['SBO.', 'P...'] }, 'F1').boxes[0]), [0, 1]);
+  assert.deepEqual(pos(play({ map: ['S>O.', 'P...'] }, 'F1').players[0]), [0, 1]);
+  assert.deepEqual(pos(play({ map: ['S...', '..O.', 'P...'], robots: [{ x: 0, y: 1, facing: 'E', program: ['F2'] }] }, 'W').npcs[0]), [0, 2]);
+});
+
+test('something on the far portal is pushed along, or blocks the way in', () => {
+  let s = play({ map: ['SBO.', 'P...'] }, 'F1 F1');
+  assert.deepEqual([pos(s.players[0]), pos(s.boxes[0])], [[0, 1], [1, 1]]);
+  s = play({ map: ['SBO.', 'P#..'] }, 'F1 F1');
+  assert.deepEqual([pos(s.players[0]), pos(s.boxes[0])], [[1, 0], [0, 1]]);
+});
+
+test('a push that comes back to where it began goes nowhere', () => {
+  assert.deepEqual(pos(play({ map: ['SPO.'] }, 'F1 F1').players[0]), [3, 0]);
+  const s = play({ map: ['PSBO'] }, 'F1 F1 F1');
+  assert.ok(s.players[0].hearts > 0);
+  assert.notDeepEqual(pos(s.players[0]), pos(s.boxes[0]));
+});
+
+test('beams go through portals, and anything on either portal stops them', () => {
+  const beam = (map) => load({ facing: 'E', map }).state;
+  assert.equal(beam(['rO.S', 'P..T']).open, true);
+  assert.equal(beam(['rO.S', 'PB.T']).open, false);
+  assert.equal(beam(['r.OS', '....', 'P..O'.replace('O', '.')]).beams.length, 2);
+  assert.ok(beam(['rO.P', 'S...']).beams.length >= 2);
+  assert.ok(beam(['rP.O', 'S...']).beams.length >= 2, 'a beam that loops still ends');
+  assert.equal(play({ map: ['rB.O', 'S...', 'P..T'], facing: 'E' }, 'W').open, false);
+  // Driving into the light that comes out of a portal is still a bump into a barrier.
+  const p = play({ map: ['r..O', 'S...', 'P...'], facing: 'S' }, 'F1').players[0];
+  assert.deepEqual([...pos(p), p.hearts], [0, 1, 2]);
+});
+
+test('going through a portal is shown in two steps', () => {
+  const { board, state } = load({ facing: 'E', map: ['SO.', 'P..'] });
+  const { frames, state: s } = beat(board, state, ['F1']);
+  assert.deepEqual(frames.map((f) => f.kind), ['portal', 'moved']);
+  assert.deepEqual([pos(frames[0].state.players[0]), frames[0].state.players[0].warp], [[1, 0], true]);
+  assert.deepEqual([pos(s.players[0]), s.players[0].warp, s.players[0].via], [[0, 1], undefined, undefined]);
+});
+
 test('Stop wins only on the flag with everything done', () => {
   assert.equal(play({ map: ['SbG'] }, 'F2 X').end, 'won');
   assert.equal(play({ map: ['S.G', '.b.'] }, 'F2 X').end, null);

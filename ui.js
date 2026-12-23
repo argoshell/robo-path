@@ -33,6 +33,33 @@ export function beep(...notes) {
   } catch { /* no sound available */ }
 }
 
+// A whoosh down into a portal, then up out of the other one.
+export function whoosh() {
+  if (!sound.on) return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume();
+    for (const [start, from, to] of [[0, 1100, 140], [0.5, 180, 1500]]) {
+      const t = audio.currentTime + start;
+      const osc = audio.createOscillator();
+      const wobble = audio.createOscillator();
+      const depth = audio.createGain();
+      const gain = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(from, t);
+      osc.frequency.exponentialRampToValueAtTime(to, t + 0.4);
+      wobble.frequency.value = 22;
+      depth.gain.value = 60;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+      wobble.connect(depth).connect(osc.frequency);
+      osc.connect(gain).connect(audio.destination);
+      for (const o of [osc, wobble]) { o.start(t); o.stop(t + 0.46); }
+    }
+  } catch { /* no sound available */ }
+}
+
 // Wires up the sound button.
 export function soundButton(button) {
   const show = () => {

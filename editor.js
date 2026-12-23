@@ -24,6 +24,8 @@ const TOOLS = [
   { id: 'target', label: 'Light target', c: 'T' },
   { id: 'door', label: 'Door', c: 'D' },
   { id: 'bridge', label: 'Bridge', c: '=', art: () => `<g class="up">${tileArt('=')}</g>` },
+  { id: 'orange', label: 'Orange portal', c: 'O', only: true },
+  { id: 'blue', label: 'Blue portal', c: 'P', only: true },
   { id: 'lamp', label: 'Lamp belt', turns: 'nesw', turn: 1 },
 ];
 const NAMES = { S: 'Start', G: 'Flag' };
