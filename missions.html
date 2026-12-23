@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missions - Robo Path</title>
+<meta name="description" content="Big robot programming missions for children, using every machine in the Robot Factory.">
+<meta name="version" content="dev">
+<meta name="theme-color" content="#0d6a80">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="factory" data-levels="missions">
+<header>
+  <h1>Missions</h1>
+  <nav class="menu" aria-label="Pages">
+    <a href="./">Paths</a>
+    <a href="factory.html">Factory</a>
+    <a href="missions.html" aria-current="page">Missions</a>
+    <a href="editor.html">Editor</a>
+  </nav>
+  <button id="sound" class="plain" type="button"></button>
+</header>
+<nav aria-label="Choose a mission"><ol id="levels"></ol></nav>
+<main>
+  <section class="play" aria-label="Board">
+    <h2 id="name"></h2>
+    <svg id="board" role="img"></svg>
+  </section>
+  <section class="panel" aria-label="Robot program">
+    <div class="row">
+      <p id="status"></p>
+      <button id="restart" class="plain dark" type="button">Start over</button>
+    </div>
+    <p id="say" role="status"></p>
+    <div id="others"></div>
+    <h3>My next cards</h3>
+    <ol id="program"></ol>
+    <div class="row">
+      <button id="go" type="button"></button>
+      <button id="clear" class="plain dark" type="button">Clear all</button>
+    </div>
+    <h3 id="pick">Pick a card</h3>
+    <div id="cards" role="group" aria-labelledby="pick"></div>
+  </section>
+</main>
+<noscript>Missions need JavaScript to run.</noscript>
+<script type="module" src="factory.js"></script>
+<script type="module" src="update.js"></script>
+</body>
+</html>

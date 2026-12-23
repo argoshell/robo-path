@@ -1,3 +1,4 @@
+// Runs both factory.html (the tutorials) and missions.html.
 import { FACTORY } from './factory-levels.js';
 import { CARDS } from './engine.js';
 import { load, beat, newRound, todo, onFlag, HEARTS } from './world.js';
@@ -15,9 +16,11 @@ const NOTES = {
 };
 // Finished levels are kept by name. The first versions kept numbers, for the first 12 levels.
 const finished = new Set(store.get('factory-solved', []).map((n) => (typeof n === 'number' ? FACTORY[n]?.name : n)));
-const solvedNumbers = () => new Set(FACTORY.flatMap((l, i) => (finished.has(l.name) ? [i] : [])));
-const FIRST_MISSION = FACTORY.findIndex((l) => l.part === 'Mission');
-let index = 0;             // place in FACTORY, or -1 for a level from a link or from the editor
+const MISSIONS = document.body.dataset.levels === 'missions';
+const LEVELS = FACTORY.filter((l) => (l.part === 'Mission') === MISSIONS);
+const PLACE = MISSIONS ? 'mission-level' : 'factory-level';   // where the last level played is kept
+const solvedNumbers = () => new Set(LEVELS.flatMap((l, i) => (finished.has(l.name) ? [i] : [])));
+let index = 0;             // place in LEVELS, or -1 for a level from a link or from the editor
 let custom = null;         // { kind: 'shared' | 'test', code }
 let level, board, state;
 let program = [];
@@ -92,10 +95,10 @@ function render() {
   $('clear').disabled = phase !== 'edit' || !program.length;
   $('go').textContent = {
     edit: 'Go!', running: 'Playing...', lost: 'Try again', won: custom ? { shared: 'Play again', test: 'Back to the editor' }[custom.kind]
-      : index === FACTORY.length - 1 ? 'Back to the first level' : 'Next level',
+      : index < LEVELS.length - 1 ? (MISSIONS ? 'Next mission' : 'Next level') : MISSIONS ? 'Back to the first mission' : 'Go to the missions',
   }[phase];
   $('go').disabled = busy || (phase === 'edit' && !program.length);
-  $('levels').innerHTML = levelButtons(FACTORY, index, solvedNumbers(), (i) => (i < FIRST_MISSION ? i + 1 : `M${i - FIRST_MISSION + 1}`));
+  $('levels').innerHTML = levelButtons(LEVELS, index, solvedNumbers());
   showOthers();
 }
 
@@ -117,8 +120,8 @@ function loadLevel(i) {
   index = i;
   custom = null;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  store.set('factory-level', i);
-  open(FACTORY[i], `${FACTORY[i].part}: ${FACTORY[i].name}`);
+  store.set(PLACE, i);
+  open(LEVELS[i], `${LEVELS[i].part}: ${LEVELS[i].name}`);
   centerLevel($('levels'), i);
 }
 
@@ -183,8 +186,8 @@ function finishRound(zapped) {
     $('flag').classList.add('won');
     beep(523, 659, 784, 1047);
     say(custom?.kind === 'test' ? 'You beat your own level! Now you can share it from the editor.'
-      : !custom && solvedNumbers().size === FACTORY.length ? 'Hooray! You finished everything in the factory!'
-        : 'Mission complete! I stopped right on the flag.');
+      : !custom && solvedNumbers().size === LEVELS.length ? `Hooray! You finished every ${MISSIONS ? 'mission' : 'level in the factory'}!`
+        : `${MISSIONS ? 'Mission complete' : 'Well done'}! I stopped right on the flag.`);
   } else if (state.end === 'lost') {
     phase = 'lost';
     say('Oh no, I have no hearts left. Shall we try this level again from the start?');
@@ -241,7 +244,8 @@ $('go').addEventListener('click', () => {
   if (phase === 'edit') play();
   else if (phase === 'won' && custom?.kind === 'test') location.href = 'editor.html';
   else if (phase === 'won' && custom) restart();
-  else if (phase === 'won') loadLevel((index + 1) % FACTORY.length);
+  else if (phase === 'won' && !MISSIONS && index === LEVELS.length - 1) location.href = 'missions.html';
+  else if (phase === 'won') loadLevel((index + 1) % LEVELS.length);
   else if (phase === 'lost') restart();
 });
 $('restart').addEventListener('click', restart);
@@ -289,5 +293,5 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('hashchange', loadLink);
 
-const saved = store.get('factory-level', 0);
-if (!loadLink()) loadLevel(FACTORY[saved] ? saved : 0);
+const saved = store.get(PLACE, 0);
+if (!loadLink()) loadLevel(LEVELS[saved] ? saved : 0);

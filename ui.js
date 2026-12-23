@@ -35,7 +35,10 @@ export function beep(...notes) {
 
 // Wires up the sound button.
 export function soundButton(button) {
-  const show = () => { button.textContent = sound.on ? 'Sound on' : 'Sound off'; };
+  const show = () => {
+    button.setAttribute('aria-label', sound.on ? 'Sound on' : 'Sound off');
+    button.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M4 13h6l9-8v26l-9-8H4z"/><path ${line} d="${sound.on ? 'M24 13q4 5 0 10M29 8q8 10 0 20' : 'M24 14l8 8M32 14l-8 8'}"/></svg>`;
+  };
   button.addEventListener('click', () => {
     sound.on = !sound.on;
     store.set('sound', sound.on);
@@ -93,9 +96,9 @@ export function programHtml({ cards, cursor, slots, busy, mark = -1, markClass =
 export const cardButtons = (ids) => ids.map((id) =>
   `<button type="button" class="${cardClass(id)}" data-card="${id}">${icon(id)}${CARDS[id].label}</button>`).join('');
 
-export const levelButtons = (levels, index, solved, label = (i) => i + 1) => levels.map((l, i) =>
+export const levelButtons = (levels, index, solved) => levels.map((l, i) =>
   `<li><button type="button" data-level="${i}" class="${solved.has(i) ? 'done' : ''}" ${i === index ? 'aria-current="true"' : ''}
-    aria-label="${label(i)}, ${l.name}${solved.has(i) ? ', finished' : ''}">${label(i)}</button></li>`).join('');
+    aria-label="${i + 1}, ${l.name}${solved.has(i) ? ', finished' : ''}">${i + 1}</button></li>`).join('');
 
 // The level numbers are one sideways-scrolling row on phones: bring the current one into view.
 export function centerLevel(row, i) {

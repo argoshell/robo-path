@@ -32,4 +32,4 @@ Each card is one beat. In every beat, in this order:
 
 ## Files
 
-`world.js` holds the rules (no page code), `factory-levels.js` the levels as text maps, `factory.js` and `factory.html` the page, and `ui.js` what both modes share. `editor.js` and `editor.html` are the editor, `draw.js` draws the board for both, and `level.js` checks levels and packs them into links. Levels from links are untrusted: `clean()` in `level.js` checks every part before use. The rules take a list of players already, for stages 3 and 4.
+`world.js` holds the rules (no page code), `factory-levels.js` the levels as text maps, `factory.js` the game for both `factory.html` (tutorials) and `missions.html`, and `ui.js` what both modes share. `editor.js` and `editor.html` are the editor, `draw.js` draws the board for both, and `level.js` checks levels and packs them into links. Levels from links are untrusted: `clean()` in `level.js` checks every part before use. The rules take a list of players already, for stages 3 and 4.

@@ -29,8 +29,13 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
 
 header, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.tools { display: flex; gap: 8px; }
-a.plain { display: inline-flex; align-items: center; color: inherit; }
+h1 { margin-right: auto; }
+.menu { display: flex; gap: 4px; padding: 0; border-radius: 12px; background: var(--deep); }
+.menu a { display: grid; place-content: center; min-height: 44px; padding: 0 14px; border-radius: 12px; color: inherit; text-decoration: none; }
+.menu a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.menu a[aria-current] { background: #fff; color: var(--ink); }
+#sound { width: 44px; padding: 0; display: grid; place-content: center; flex: none; }
+#sound svg { width: 26px; height: 26px; }
 .plain { white-space: nowrap; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--deep); }
 .plain.dark { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; }
 .plain.dark:disabled { visibility: hidden; }
@@ -181,10 +186,11 @@ details[open] > summary::before { content: "▾"; }
   #say { min-height: 4.4em; padding: 6px 12px; font-size: 1rem; line-height: 1.3; }
 }
 @media (max-width: 559px) {
-  h1 { font-size: 1.15rem; }
+  /* The menu shows which page this is, so the title is only read out. */
+  h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   header { gap: 6px; }
-  .tools { gap: 5px; }
-  .tools .plain { padding: 0 8px; font-size: .95rem; }
+  .menu { flex: 1; gap: 0; }
+  .menu a { flex: auto; padding: 0 6px; font-size: .95rem; }
   .factory #board { height: clamp(170px, 30dvh, 420px); }
   .editor #board { height: min(100vw, 52dvh); }
   #program { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }

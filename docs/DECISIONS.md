@@ -31,6 +31,8 @@
 
 - 2026-12-23: "do all three, then start on the missions and level editor": the three offered machines that light can power. Built: bridges over water, belts that run only while lit, and sleeping robots, each with two tutorials.
 
+- 2026-12-23: missions should be on their own page, apart from the Factory. Built: `missions.html`, and the same menu (Paths, Factory, Missions, Editor) on every page.
+
 ## Chosen while building, not yet reviewed
 
 Missions and level editor (stage 2):
