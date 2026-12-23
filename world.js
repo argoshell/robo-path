@@ -12,12 +12,14 @@ const facing = (e) => ((e.angle % 4) + 4) % 4;   // angle counts quarter turns a
 
 /* ---------- reading a level ---------- */
 // Splits a level into the fixed board and the state that changes during play.
-export function load(level, playerCount = 1) {
+// mode is 'race' (everyone does every job, first to the flag wins) or 'team' (jobs are shared). One player needs neither.
+// On a crowded board there may be room for fewer players than asked for.
+export function load(level, playerCount = 1, mode = 'team') {
   const board = {
     w: Math.max(...level.map.map((r) => r.length)), h: level.map.length,
     tiles: new Map(), checkpoints: 0, batteries: 0, spots: [], emitters: [], sensors: [],
   };
-  const state = { players: [], npcs: [], boxes: [], mirrors: [], bridges: [], open: false, beams: [], lit: [], end: null };
+  const state = { mode: playerCount > 1 ? mode : 'solo', players: [], npcs: [], boxes: [], mirrors: [], bridges: [], open: false, beams: [], lit: [], end: null };
   let start;
   level.map.forEach((row, y) => [...row].forEach((c, x) => {
     let tile = c;
@@ -33,16 +35,40 @@ export function load(level, playerCount = 1) {
     board.tiles.set(key(x, y), tile);
   }));
   const angle = DIRS.indexOf(level.facing);
-  board.start = start;
-  for (let i = 0; start && i < playerCount; i++) {
-    state.players.push({ ...start, angle, hearts: HEARTS, save: { ...start, angle }, got: [], next: 1, out: false, jumps: 0 });
-  }
+  const player = (spot) => {
+    const home = { x: spot.x, y: spot.y, angle };
+    return { ...home, home, hearts: HEARTS, save: home, got: [], next: 1, out: false, jumps: 0 };
+  };
   state.npcs = (level.robots ?? []).map((r) => {
     const home = { x: r.x, y: r.y, angle: DIRS.indexOf(r.facing) };
     return { ...home, home, program: r.program, powered: !!r.powered, pc: 0, jumps: 0 };
   });
+  if (start) {
+    state.players.push(player(start));
+    for (const spot of startSpots(board, state, start)) {
+      if (state.players.length >= playerCount) break;
+      state.players.push(player(spot));
+      if (refreshLasers(board, state).size) state.players.pop();   // never start in a beam
+    }
+  }
+  board.starts = state.players.map((p) => p.home);
   refreshLasers(board, state);
   return { board, state };
+}
+
+// Empty floor that can be driven to from the start, nearest first: where the other players begin.
+function startSpots(board, s, start) {
+  const queue = [start];
+  const seen = new Set([key(start.x, start.y)]);
+  for (const { x, y } of queue) {
+    for (let d = 0; d < 4; d++) {
+      const n = { x: x + DX[d], y: y + DY[d] };
+      if (seen.has(key(n.x, n.y)) || isHazard(board, s, n.x, n.y) || isSolid(board, s, n.x, n.y)) continue;
+      seen.add(key(n.x, n.y));
+      queue.push(n);
+    }
+  }
+  return queue.filter((q) => tileAt(board, q.x, q.y) === '.' && !thingAt(s, q.x, q.y));
 }
 
 /* ---------- looking things up ---------- */
@@ -198,11 +224,23 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
     const hit = s.players.filter((p) => inBeam(p) && !burned.has(p));
     if (!hit.length) return;
     hit.forEach((p) => { burned.add(p); p.hearts--; });
-    if (hit.some((p) => p.hearts <= 0)) s.end = 'lost';
+    const spent = hit.filter((p) => p.hearts <= 0);
+    if (spent.length && s.mode !== 'race') s.end = 'lost';
     s.zapped = hit.map((p) => s.players.indexOf(p));
     frame('zap');
     delete s.zapped;
+    if (!spent.length || s.end) return;
+    for (const p of spent) {
+      startOver(p);
+      p.sunk = true;                  // out of the way while looking for a free tile
+      Object.assign(p, freeSpot(board, s, p.save), { angle: p.save.angle, sunk: false });
+      p.jumps++;
+    }
+    refreshLasers(board, s);
+    frame('return');
   };
+  // In a race, running out of hearts sends only that robot back to begin again.
+  const startOver = (p) => Object.assign(p, { hearts: HEARTS, got: [], next: 1, save: p.home, out: 'fell', spent: true });
 
   // After anything moves: pick things up, update lasers, show it, then deal with beams and falls.
   const settle = (kind) => {
@@ -210,6 +248,8 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
       const t = tileAt(board, p.x, p.y);
       if (t === 'b' && !p.got.includes(key(p.x, p.y))) { p.got.push(key(p.x, p.y)); kind = 'pickup'; }
       if (t === String(p.next)) { p.next++; p.save = { x: p.x, y: p.y, angle: p.angle }; kind = 'pickup'; }
+      // A team shares what it has collected, and comes back at the newest checkpoint.
+      if (s.mode === 'team') s.players.forEach((q) => Object.assign(q, { got: [...p.got], next: p.next, save: p.save }));
     }
     refreshLasers(board, s);
     const fallen = things(s).filter((e) => isHazard(board, s, e.x, e.y));
@@ -225,7 +265,10 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
       if (isPlayer) {
         e.hearts--;
         e.out = 'fell';               // sits out the rest of the round
-        if (e.hearts <= 0) { s.end = 'lost'; continue; }
+        if (e.hearts <= 0) {
+          if (s.mode !== 'race') { s.end = 'lost'; continue; }
+          startOver(e);
+        }
       }
       const home = isPlayer ? e.save : e.home;
       Object.assign(e, freeSpot(board, s, home), 'angle' in home ? { angle: home.angle } : {});
@@ -319,4 +362,4 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
 }
 
 // Everyone may play again in a new round.
-export const newRound = (s) => ({ ...s, players: s.players.map((p) => ({ ...p, out: false })) });
+export const newRound = (s) => ({ ...s, players: s.players.map((p) => ({ ...p, out: false, spent: false })) });

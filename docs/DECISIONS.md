@@ -37,6 +37,16 @@
 
 ## Chosen while building, not yet reviewed
 
+Several players on one device (stage 3, asked for 2026-12-23):
+
+- On Missions and on levels opened from a link. Tutorials and a maker's own test stay for one player.
+- 2 to 4 players: Red, Blue, Yellow and Green, numbered on the robot so color is not the only sign. The other robots no longer use green; that one is now black.
+- Cards are chosen in turn on the shared screen. A player's cards disappear when the next player starts, but nothing stops others from looking. In a team, a player who is ready can be tapped to change their cards; in a race they cannot.
+- In a race, no hearts means starting over alone, so nobody is knocked out. In a team, everyone starts over.
+- Boxes belong to everybody, so built-in missions with boxes (2, 5 and 6) are for teams only. The rest can be either.
+- Level makers choose race, team or both; "both" is the default and applies to links made before this existed.
+- Finishing a mission together ticks it off, including for whoever loses the race.
+
 Missions and level editor (stage 2):
 
 - Six missions on 10x10 boards, 24 to 37 cards at best, all with 5 cards a round. The solver confirmed each can be finished without losing a heart.

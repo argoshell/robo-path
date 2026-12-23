@@ -108,6 +108,7 @@ export const FACTORY = [
   },
 
   // Missions: bigger boards that combine the machines
+  // play says how several players may play: 'race', 'team' or, if left out, both. Boxes are shared, so those levels are for teams.
   {
     name: 'Battery run', part: 'Mission', facing: 'E', round: 5,
     tip: 'Three batteries are scattered around the factory. Collect them all and bring them to the flag.',
@@ -125,7 +126,7 @@ export const FACTORY = [
     ],
   },
   {
-    name: 'Post office', part: 'Mission', facing: 'E', round: 5,
+    name: 'Post office', part: 'Mission', play: 'team', facing: 'E', round: 5,
     tip: 'Two parcels to deliver! The belts can carry a box for you, but watch where they let go of it.',
     map: [
       'S..#......',
@@ -177,7 +178,7 @@ export const FACTORY = [
     ],
   },
   {
-    name: 'Night shift', part: 'Mission', facing: 'E', round: 5,
+    name: 'Night shift', part: 'Mission', play: 'team', facing: 'E', round: 5,
     tip: 'The factory is asleep. Switch on the light to wake the robot and start the belts, then fetch the battery.',
     map: [
       '###d######',
@@ -194,7 +195,7 @@ export const FACTORY = [
     robots: [{ x: 4, y: 5, facing: 'E', program: ['F1', 'W'], powered: true }],
   },
   {
-    name: 'The whole works', part: 'Mission', facing: 'E', round: 5,
+    name: 'The whole works', part: 'Mission', play: 'team', facing: 'E', round: 5,
     tip: 'Everything at once! Take it one job at a time: checkpoint, box, light, battery, flag.',
     map: [
       'S..#d#....',

@@ -10,9 +10,19 @@ export const OTHERS = [
   { name: 'Teal robot', body: '#128a8a', plate: '#0b5e5e' },
   { name: 'Brown robot', body: '#9a6420', plate: '#6b4412' },
   { name: 'Pink robot', body: '#c23a80', plate: '#8a2459' },
-  { name: 'Green robot', body: '#3f8a35', plate: '#2a5f23' },
+  { name: 'Black robot', body: '#2c3440', plate: '#55616f' },
   { name: 'Gray robot', body: '#6f7f88', plate: '#4a5861' },
 ];
+// The players' own robots. ink is readable on body.
+export const PLAYERS = [
+  { name: 'Red', body: '#e5432d', plate: '#a82a18', ink: '#14303a' },
+  { name: 'Blue', body: '#2a72d4', plate: '#184a90', ink: '#fff' },
+  { name: 'Yellow', body: '#f5bd1f', plate: '#a87a08', ink: '#14303a' },
+  { name: 'Green', body: '#37953f', plate: '#205c26', ink: '#14303a' },
+];
+// With several players each robot also wears its number, so nobody has to rely on color.
+export const playerArt = (i, many) => robotArt(PLAYERS[i].body, PLAYERS[i].plate) + (many
+  ? `<circle cy="14" r="17" fill="#fff"/><text y="23" text-anchor="middle" font-size="26" font-weight="700" fill="#14303a">${i + 1}</text>` : '');
 export const other = (i) => OTHERS[i % OTHERS.length];
 
 /* ---------- pictures ---------- */
@@ -77,16 +87,21 @@ export function drawBoard(board, state) {
     const [x, y] = k.split(',').map(Number);
     return at(x, y, tileArt(c), `data-tile="${k}" data-kind="${c}"`);
   }).join('');
+  // In a race, colored dots on batteries and checkpoints show who has been there.
+  const race = state.mode === 'race';
+  const dots = (x, y) => at(x, y, state.players.map((_, i) =>
+    `<circle data-who="${i}" cx="${i % 2 ? 36 : -36}" cy="${i > 1 ? 36 : -36}" r="11" fill="${PLAYERS[i].body}" stroke="#14303a" stroke-width="4"/>`).join(''), `class="dots" data-dots="${x},${y}"`);
   const svg = $('board');
   svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${board.w * CELL + PAD * 2} ${board.h * CELL + PAD * 2}`);
   svg.innerHTML = `${group(false)}
-    ${board.start ? at(board.start.x, board.start.y, '<circle r="42" fill="none" stroke="#9fb4b9" stroke-width="5" stroke-dasharray="10 9"/>') : ''}
+    ${board.starts.map((p) => at(p.x, p.y, '<circle r="42" fill="none" stroke="#9fb4b9" stroke-width="5" stroke-dasharray="10 9"/>')).join('')}
+    ${race ? tiles.filter(([, c]) => c === 'b' || (c >= '1' && c <= '9')).map(([k]) => dots(...k.split(',').map(Number))).join('') : ''}
     ${state.mirrors.map((m) => at(m.x, m.y, MIRROR, 'class="mirror"')).join('')}
     <path id="glow"/><path id="beam"/>
     ${group(true)}
     ${state.boxes.map((_, i) => `<g class="thing" id="box${i}">${BOX}</g>`).join('')}
     ${state.npcs.map((_, i) => `<g class="thing npc" id="npc${i}" data-npc="${i}">${otherArt(i)}</g>`).join('')}
-    ${state.players.map((_, i) => `<g class="thing" id="player${i}">${robotArt()}</g>`).join('')}`;
+    ${state.players.map((_, i) => `<g class="thing" id="player${i}"><circle class="halo" r="46"/>${playerArt(i, state.mode !== 'solo')}</g>`).join('')}`;
   show(board, state, true);
 }
 
@@ -118,7 +133,11 @@ export function show(board, s, fresh = false) {
   const d = s.beams.map((points) => `M${points.map(([x, y]) => `${mid(x)} ${mid(y)}`).join('L')}`).join('');
   $('beam').setAttribute('d', d);
   $('glow').setAttribute('d', d);
-  const p = s.players[0];
+  const all = (fn) => s.players.length > 0 && s.players.every(fn);
+  const has = (p, tile) => p.got.includes(tile) || Number(board.tiles.get(tile)) < p.next;
+  $('board').querySelectorAll('[data-dots]').forEach((el) => {
+    [...el.children].forEach((dot, i) => dot.classList.toggle('on', has(s.players[i], el.dataset.dots)));
+  });
   $('board').querySelectorAll('[data-tile]').forEach((el) => {
     const [x, y] = el.dataset.tile.split(',').map(Number);
     const { kind } = el.dataset;
@@ -126,7 +145,7 @@ export function show(board, s, fresh = false) {
     if (kind === '=') el.classList.toggle('up', s.bridges.some((b) => b.up && b.x === x && b.y === y));
     if ('nesw'.includes(kind)) el.classList.toggle('lit', s.open);
     if (kind === 'T') el.classList.toggle('lit', s.lit.includes(el.dataset.tile));
-    if (kind === 'b') el.classList.toggle('got', !!p?.got.includes(el.dataset.tile));
-    if (kind >= '1' && kind <= '9') el.classList.toggle('done', !!p && Number(kind) < p.next);
+    if (kind === 'b') el.classList.toggle('got', all((p) => has(p, el.dataset.tile)));
+    if (kind >= '1' && kind <= '9') el.classList.toggle('done', all((p) => has(p, el.dataset.tile)));
   });
 }

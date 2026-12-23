@@ -7,8 +7,8 @@ A robot programming game for children, played in the browser. Pick cards (Move 1
 There are four parts, each on its own page:
 
 - **Paths:** 12 starter puzzles, planned in one go.
-- **Robot Factory:** played in rounds of a few cards, with belts, traps, boxes, lasers, mirrors, doors, bridges and other robots. It has 18 tutorials, two for each machine. Multiplayer is planned in [docs/PLAN.md](docs/PLAN.md).
-- **Missions:** 6 bigger factory boards that mix the machines.
+- **Robot Factory:** played in rounds of a few cards, with belts, traps, boxes, lasers, mirrors, doors, bridges and other robots. It has 18 tutorials, two for each machine.
+- **Missions:** 6 bigger factory boards that mix the machines, for one player or for 2 to 4 sharing a screen, as a race or a team. Levels shared by link can be played together too. Playing across devices is planned in [docs/PLAN.md](docs/PLAN.md).
 - **Level editor:** paint your own factory, test it, and share it with a link. You must beat your level before you can share it.
 
 All levels are open from the start. Finished levels, levels made in the editor and the sound setting are saved in the player's own browser. A shared level travels inside its link and is not stored anywhere else; the game collects nothing and loads nothing from other sites.

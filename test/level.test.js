@@ -6,7 +6,7 @@ import { clean, problems, encode, decode } from '../level.js';
 const whole = (l) => ({ tip: '', robots: [], ...l });
 const good = () => ({
   name: 'Ünïcode 🤖 <b>', tip: 'Go!', facing: 'N', round: 4, map: ['S..', '...', '..G'],
-  robots: [{ x: 1, y: 1, facing: 'W', program: ['F1', 'W'], powered: false }],
+  robots: [{ x: 1, y: 1, facing: 'W', program: ['F1', 'W'], powered: false }], play: 'both',
 });
 
 test('every built-in level is a proper level with no problems', () => {
@@ -29,6 +29,12 @@ test('a level survives being packed into a link', () => {
     assert.deepEqual(decode(encode(whole(l))).map, l.map);
     assert.ok(encode(whole(l)).length < 1000, 'short enough to send in a message');
   }
+});
+
+test('a link remembers how several players may play, and older links allow both', () => {
+  assert.equal(decode(encode({ ...good(), play: 'race' })).play, 'race');
+  assert.equal(decode(encode({ ...good(), play: 'nonsense' })).play, 'both');
+  assert.equal(encode({ ...good(), play: undefined }), encode(good()));
 });
 
 test('broken or tampered links are refused', () => {

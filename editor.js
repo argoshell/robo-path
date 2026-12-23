@@ -30,7 +30,7 @@ const NAMES = { S: 'Start', G: 'Flag' };
 for (const t of TOOLS) for (const c of t.turns ?? t.c ?? '') NAMES[c] ??= t.label;
 
 const blank = () => ({
-  name: '', tip: '', facing: 'E', round: 5, robots: [],
+  name: '', tip: '', facing: 'E', round: 5, robots: [], play: 'both',
   map: Array.from({ length: 10 }, (_, y) => (y === 8 ? '.S........' : y === 1 ? '........G.' : '..........')),
 });
 
@@ -174,6 +174,7 @@ function fillSettings() {
   $('f-w').value = level.map[0].length;
   $('f-h').value = level.map.length;
   $('f-round').value = level.round;
+  $('f-play').value = level.play;
 }
 
 function listMine() {
@@ -301,6 +302,7 @@ $('f-h').append(...range(LIMITS.min, LIMITS.max));
 $('f-round').append(...range(1, LIMITS.round));
 for (const id of ['f-w', 'f-h']) $(id).addEventListener('change', () => change(() => resize(Number($('f-w').value), Number($('f-h').value))));
 $('f-round').addEventListener('change', () => change(() => { level.round = Number($('f-round').value); }));
+$('f-play').addEventListener('change', () => change(() => { level.play = $('f-play').value; }));
 $('f-name').addEventListener('change', () => change(() => { level.name = $('f-name').value.trim(); }));
 $('f-tip').addEventListener('change', () => change(() => { level.tip = $('f-tip').value.trim(); }));
 

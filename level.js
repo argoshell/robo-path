@@ -3,6 +3,7 @@
 import { CARDS } from './engine.js';
 
 export const LIMITS = { min: 3, max: 14, robots: 6, program: 8, round: 10, name: 40, tip: 140 };
+export const PLAY = ['both', 'race', 'team'];   // how several players may play a level
 export const TILES = '.~*#^>v<nesw=urdl-\\|/TDSGbBx123456789';
 const FACES = 'NESW';
 
@@ -51,6 +52,7 @@ export function clean(raw) {
   return {
     name: text(raw.name, LIMITS.name), tip: text(raw.tip, LIMITS.tip), facing: raw.facing,
     round: whole(raw.round, 1, LIMITS.round), map: [...raw.map], robots,
+    play: PLAY.includes(raw.play) ? raw.play : 'both',
   };
 }
 
@@ -59,6 +61,7 @@ export function clean(raw) {
 export function encode(level) {
   const short = [level.name, level.tip, level.facing, level.round, level.map,
     level.robots.map((r) => [r.x, r.y, r.facing, r.program, r.powered ? 1 : 0])];
+  if (level.play && level.play !== 'both') short.push(level.play);   // left out when 'both', as in links made before this existed
   const bytes = new TextEncoder().encode(JSON.stringify(short));
   const base64 = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
   return `1${base64.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
@@ -74,9 +77,9 @@ export function decode(code) {
     throw new Error('This level link is not complete.');
   }
   if (!Array.isArray(short) || !Array.isArray(short[5])) throw new Error('This is not a Robot Factory level.');
-  const [name, tip, facing, round, map, robots] = short;
+  const [name, tip, facing, round, map, robots, play] = short;
   const level = clean({
-    name, tip, facing, round, map,
+    name, tip, facing, round, map, play,
     robots: robots.map((r) => (Array.isArray(r) ? { x: r[0], y: r[1], facing: r[2], program: r[3], powered: r[4] } : null)),
   });
   const wrong = problems(level);

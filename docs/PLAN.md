@@ -6,8 +6,8 @@ Built from Jason's interview answers of 2026-12-23, numbered in [DECISIONS.md](D
 | --- | --- | --- |
 | 1 | New rules engine and tutorials, two per component (now 18) | built, awaiting Jason's review |
 | 2 | Full missions of about 10x10, then the level editor with share links | built, awaiting Jason's review |
-| 3 | Several players on one device: race and team | next |
-| 4 | Players on different devices: room codes with Firebase | needs a Firebase project owned by Jason |
+| 3 | Several players on one device: race and team | built, awaiting Jason's review |
+| 4 | Players on different devices: room codes with Firebase | next; needs a Firebase project owned by Jason |
 
 ## Rules
 
@@ -28,6 +28,9 @@ Each card is one beat. In every beat, in this order:
 - **Doors** are open while every laser target is lit. A door never closes on something standing in it.
 - **Bridges** are water until the light is on. A bridge never drops while something is on it.
 - **Lamp belts** run, and **sleeping robots** play their cards, only while the light is on.
+- **Several players** (2 to 4) start on the start tile and the nearest free floor that can be driven to and is not in a beam. They choose cards in turn, then all robots play. The first player changes every round, for choosing and for moving.
+- **Race:** everyone needs their own batteries and checkpoints, and the first to Stop on the flag wins. A robot with no hearts left starts over alone, without what it collected.
+- **Team:** batteries, checkpoints and the newest checkpoint to come back to are shared, and any robot can finish. If anyone runs out of hearts, the whole team starts over.
 - **Winning:** Stop on the flag with all batteries, boxes and checkpoints done. Stop anywhere else ends that robot's round. Wait stands still for one beat.
 
 ## Files

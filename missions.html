@@ -21,9 +21,22 @@
   </nav>
   <button id="sound" class="plain" type="button"></button>
 </header>
-<nav aria-label="Choose a mission"><ol id="levels"></ol></nav>
+<nav class="numbered" aria-label="Choose a mission"><ol id="levels"></ol><button id="players" class="plain" type="button" aria-expanded="false" aria-controls="together" hidden></button></nav>
 <main>
   <section class="play" aria-label="Board">
+    <div id="together" class="together" hidden>
+      <div id="count" class="menu" role="group" aria-label="Number of players">
+        <button type="button" data-count="1">1</button>
+        <button type="button" data-count="2">2</button>
+        <button type="button" data-count="3">3</button>
+        <button type="button" data-count="4">4</button>
+      </div>
+      <div id="mode" class="menu" role="group" aria-label="How to play together">
+        <button type="button" data-mode="race">Race</button>
+        <button type="button" data-mode="team">Team</button>
+      </div>
+      <p id="rules"></p>
+    </div>
     <h2 id="name"></h2>
     <svg id="board" role="img"></svg>
   </section>
@@ -32,6 +45,7 @@
       <p id="status"></p>
       <button id="restart" class="plain dark" type="button">Start over</button>
     </div>
+    <ol id="chips" hidden></ol>
     <p id="say" role="status"></p>
     <div id="others"></div>
     <h3>My next cards</h3>
