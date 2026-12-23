@@ -47,8 +47,11 @@ const ART = {
     <g class="shut"><rect x="-44" y="-22" width="88" height="44" rx="6" fill="#ffcf4d" stroke="#14303a" stroke-width="6"/>
     <path d="M-26 19-8-19M-2 19 16-19M22 19 36-10" stroke="#14303a" stroke-width="9"/></g>`,
 };
-const belt = (quarter) => `${FLOOR}<g transform="rotate(${quarter * 90})"><rect x="-36" y="-47" width="72" height="94" fill="#4d5f68"/>
-  <path d="M-20 34 0 14 20 34M-20 4 0-16 20 4M-20-26 0-46 20-26" fill="none" stroke="#ffcf4d" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+// Three arrows per tile, sliding by one arrow and repeating, so they flow from belt to belt without a jump.
+const TREAD = [0, 1, 2, 3].map((n) => `M-20 ${-32 + (n * CELL) / 3} 0 ${-50 + (n * CELL) / 3} 20 ${-32 + (n * CELL) / 3}`).join('');
+const belt = (quarter) => `${FLOOR}<g transform="rotate(${quarter * 90})">
+  <svg x="-36" y="-50" width="72" height="100" viewBox="-36 -50 72 100"><rect x="-36" y="-50" width="72" height="100" fill="#4d5f68"/>
+  <path class="tread" d="${TREAD}" fill="none" stroke="#ffcf4d" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></svg></g>`;
 const laser = (quarter) => `${BLOCK}<g transform="rotate(${quarter * 90})"><rect x="-17" y="-46" width="34" height="58" rx="8" fill="#14303a"/>
   <rect x="-10" y="-47" width="20" height="16" rx="4" fill="#ff5a45"/></g>`;
 const checkpoint = (n) => `${FLOOR}<g class="check" data-n="${n}"><circle r="33" fill="#fff" stroke="#14303a" stroke-width="6"/>

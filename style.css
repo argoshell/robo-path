@@ -93,6 +93,8 @@ main { display: grid; gap: 14px; }
 .thing { transition: transform .32s ease-in-out, opacity .32s; }
 .thing.still { transition: none; }
 .thing.under { opacity: .35; transition-duration: .6s; }
+.tread { animation: tread 1s linear infinite; }
+@keyframes tread { to { transform: translateY(-33.333px); } }
 .npc { cursor: pointer; }
 .zapped { animation: zap .16s steps(2) 4; }
 @keyframes zap { to { opacity: .15; } }
