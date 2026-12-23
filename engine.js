@@ -6,6 +6,7 @@ export const CARDS = {
   L: { label: 'Turn left', turn: -1 },
   R: { label: 'Turn right', turn: 1 },
   U: { label: 'Turn around', turn: 2 },
+  W: { label: 'Wait', wait: true },   // Factory only
   X: { label: 'Stop', stop: true },
 };
 

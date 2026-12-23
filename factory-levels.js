@@ -8,12 +8,12 @@
 // round:  how many cards are played in one round
 // cards:  which cards the player may use (all of them if left out)
 // robots: the other robots, each repeating its own program
-const SMALL = ['F1', 'L', 'R', 'U', 'X'];
+const SMALL = ['F1', 'L', 'R', 'U', 'W', 'X'];
 
 export const FACTORY = [
   {
-    name: 'Moving floor', part: 'Belts', facing: 'E', round: 4, cards: ['F1', 'X'],
-    tip: 'A belt carries me one tile after every card. Move onto it, then play Stop to wait and ride along. Finish with Stop on the flag.',
+    name: 'Moving floor', part: 'Belts', facing: 'E', round: 4, cards: ['F1', 'W', 'X'],
+    tip: 'A belt carries me one tile after every card. Move onto it, then play Wait to stand still and ride along. Finish with Stop on the flag.',
     map: ['S>>>G'],
   },
   {
@@ -71,6 +71,6 @@ export const FACTORY = [
     name: 'Perfect timing', part: 'Robots', facing: 'E', round: 5,
     tip: 'The other robot keeps bumping the mirror, so the door only opens now and then. Read its cards and be ready!',
     map: ['###.#####', 'r..-#S...', '###.#....', '###T###D#', '#######G#'],
-    robots: [{ x: 3, y: 0, facing: 'S', program: ['F1', 'X'] }],
+    robots: [{ x: 3, y: 0, facing: 'S', program: ['F1', 'W'] }],
   },
 ];

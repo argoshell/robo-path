@@ -15,7 +15,7 @@
 3. Mirrors: **turn by bump side, shown by arrows**. Solid. Each bump turns the mirror one eighth of a circle through / | \ and —. A small arrow on each side shows the direction: left and right sides clockwise, top and bottom anticlockwise, the same on every mirror.
 4. Other robots: **visible looping program**. Each repeats its own short list of cards; players can tap a robot to read it, and level makers build it from the same cards.
 5. Collisions: **push**. The moving robot shoves the other one along a tile, even onto a belt or into a trap; if a wall is behind it, both stop.
-6. Stop card: **finishes the mission** when played on the flag. Anywhere else the robot waits for one card while the board keeps moving.
+6. Stop card: **finishes the mission** when played on the flag. ~~Anywhere else the robot waits for one card while the board keeps moving.~~ Changed the same day: "There should be a wait command a player can use." **Wait** stands still for one card; **Stop** anywhere but the flag now just ends the robot's round.
 7. Missions: **all four** offered types, besides reaching the flag: collect and return, deliver boxes, power things with lasers (a lit target opens a door or switches something on), visit numbered checkpoints in order.
 8. Playing across devices: **room code with Firebase**. No sign-in or names, only robot colors; players can drop out and rejoin. Needs a Firebase project that Jason owns. This will change the "no outside requests" promise for online games, so the README must say so.
 9. Multiplayer goal: **the level decides**, marked race, team or both. Same rules underneath.
@@ -24,6 +24,8 @@
 12. Tutorials: **two levels per component** (a tiny board to see it work, then a small puzzle that needs it), about 12 in all, then a few full missions. All open from the start.
 
 13. Build order: **tutorials, then missions and editor, then one device, then room codes**. Each stage goes live when it works.
+
+- 2026-12-23: belts should be seen moving, and a banner should offer users the latest version. Both built.
 
 ## Chosen while building, not yet reviewed
 

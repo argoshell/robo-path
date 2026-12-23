@@ -35,6 +35,9 @@ a.plain { display: inline-flex; align-items: center; color: inherit; }
 .plain.dark { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; }
 .plain.dark:disabled { visibility: hidden; }
 
+.update { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin-bottom: 12px; padding: 8px 14px; border-radius: 14px; background: var(--sand); color: var(--ink); }
+.update button { min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--ink); color: #fff; }
+
 #levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 #levels button { width: 44px; height: 44px; padding: 0; border-radius: 12px; background: var(--deep); position: relative; }
 #levels button.done { background: var(--sand); color: var(--ink); }
@@ -62,6 +65,7 @@ main { display: grid; gap: 14px; }
 .L { background: var(--left); }
 .R { background: var(--right); }
 .U { background: var(--around); }
+.W { background: #4b5b66; }
 .X { background: var(--ink); }
 
 #cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

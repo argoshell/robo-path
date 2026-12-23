@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "build": "node tools/build.mjs",
     "start": "python -m http.server 8670 --bind 127.0.0.1"
   }
 }

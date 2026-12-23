@@ -192,7 +192,7 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
       const isPlayer = s.players.includes(e);
       if (isPlayer) {
         e.hearts--;
-        e.out = true;                 // sits out the rest of the round
+        e.out = 'fell';               // sits out the rest of the round
         if (e.hearts <= 0) { s.end = 'lost'; continue; }
       }
       const home = isPlayer ? e.save : e.home;
@@ -213,6 +213,9 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
     if (!card || p.out) continue;
     if (card.stop) {
       if (onFlag(board, p) && allDone(board, s, p)) { s.end = 'won'; s.winner = i; }
+      else p.out = 'stopped';         // done for this round
+      frame('wait');
+    } else if (card.wait) {
       frame('wait');
     } else if (card.turn) {
       p.angle += card.turn;
@@ -269,7 +272,7 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
   if (s.end) return { state: s, frames };
 
   // 4. Lasers fire
-  const hit = [...refreshLasers(board, s)].filter((p) => !p.out);
+  const hit = [...refreshLasers(board, s)].filter((p) => p.out !== 'fell');
   if (hit.length) {
     hit.forEach((p) => { p.hearts--; });
     if (hit.some((p) => p.hearts <= 0)) s.end = 'lost';

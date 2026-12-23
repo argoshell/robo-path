@@ -11,7 +11,7 @@ There are two parts:
 
 All levels are open from the start. Finished levels and the sound setting are saved in the player's own browser; the game collects nothing and loads nothing from other sites.
 
-Keyboard: up arrow = Move 1, left / right = turn, down = turn around, S = Stop, Backspace = take out a card.
+Keyboard: up arrow = Move 1, left / right = turn, down = turn around, W = Wait (Factory), S = Stop, Backspace = take out a card.
 
 ## Working on it
 
@@ -27,6 +27,8 @@ Plain HTML, CSS and JavaScript with no build step.
 
 - Run it: `npm start`, then open http://localhost:8670
 - Test it: `npm test` (also prints the shortest answer to each level)
-- Publish it: push to `main`. GitHub Actions runs the tests, then deploys to GitHub Pages.
+- Publish it: push to `main`. GitHub Actions runs the tests, then `tools/build.mjs`, then deploys to GitHub Pages.
+
+Each published version is stamped with its commit. An open page compares its stamp with `version.json` when it loads, when the player returns to it and every 5 minutes, and shows an "Update now" banner if they differ (`update.js`).
 
 Decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).

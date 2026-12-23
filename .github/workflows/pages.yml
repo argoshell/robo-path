@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: mkdir _site && cp *.html *.css *.js icon.svg _site/
+      - run: node tools/build.mjs "$GITHUB_SHA"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: deployment

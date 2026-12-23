@@ -50,6 +50,7 @@ const line = 'fill="none" stroke="currentColor" stroke-width="4" stroke-linecap=
 const ICONS = {
   L: `<path ${line} d="M26 30V17a5 5 0 0 0-5-5H7M13 5l-7 7 7 7"/>`,
   R: `<path ${line} d="M10 30V17a5 5 0 0 1 5-5h14M23 5l7 7-7 7"/>`,
+  W: `<path ${line} d="M8 4h20M8 32h20M11 4v5l7 9 7-9V4M11 32v-5l7-9 7 9v5"/>`,
   X: `<path ${line} d="M12 4h12l8 8v12l-8 8H12l-8-8V12z"/><rect x="12.5" y="12.5" width="11" height="11" rx="2" fill="currentColor"/>`,
   U: `<path ${line} d="M27 30V15a8 8 0 0 0-16 0v13M4 22l7 7 7-7"/>`,
 };
@@ -109,4 +110,4 @@ export function showBoard() {
   $('name').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 
-export const KEYS = { ArrowUp: 'F1', ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'U', s: 'X', S: 'X' };
+export const KEYS = { ArrowUp: 'F1', ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'U', w: 'W', W: 'W', s: 'X', S: 'X' };

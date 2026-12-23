@@ -273,7 +273,7 @@ function finishRound(zapped) {
 }
 
 function roundMessage(p, zapped) {
-  if (p.out) return `I fell in and lost a heart! I am back at ${p.next > 1 ? `checkpoint ${p.next - 1}` : 'the start'}. Pick new cards for me.`;
+  if (p.out === 'fell') return `I fell in and lost a heart! I am back at ${p.next > 1 ? `checkpoint ${p.next - 1}` : 'the start'}. Pick new cards for me.`;
   const left = todo(board, state, p);
   const jobs = [
     left.batteries && (left.batteries === 1 ? 'a battery' : `${left.batteries} batteries`),
@@ -284,6 +284,7 @@ function roundMessage(p, zapped) {
   if (onFlag(board, p)) {
     return ouch + (jobs.length ? `I am on the flag, but I still need ${jobs.join(' and ')}.` : 'I am on the flag! Play a Stop card to finish.');
   }
+  if (p.out === 'stopped') return `${ouch}I stopped, but I am not on the flag yet. If you want me to stand still for a moment, use a Wait card.`;
   return `${ouch}I am ready for more cards. Where to next?`;
 }
 

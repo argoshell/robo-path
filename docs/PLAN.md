@@ -24,7 +24,7 @@ Each card is one beat. In every beat, in this order:
 - **Boxes** go on the marked tiles. A box that falls in comes back where it began, so a mission cannot be spoiled that way.
 - **Mirrors** turn one eighth of a circle per bump, and a bump ends the rest of that move card. Left and right sides turn it clockwise, top and bottom anticlockwise. Only a robot driving into a mirror turns it, not one being pushed or carried.
 - **Doors** are open while every laser target is lit. A door never closes on something standing in it.
-- **Winning:** Stop on the flag with all batteries, boxes and checkpoints done. Stop anywhere else waits one beat.
+- **Winning:** Stop on the flag with all batteries, boxes and checkpoints done. Stop anywhere else ends that robot's round. Wait stands still for one beat.
 
 ## Files
 
