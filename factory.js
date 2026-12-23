@@ -102,7 +102,7 @@ function showOthers() {
     const open = shown.has(i);
     const cards = r.program.map((id, n) => `<li class="${cardClass(id)} ${n === r.pc ? 'next' : ''}" role="img"
       aria-label="${CARDS[id].label}${n === r.pc ? ', next' : ''}">${icon(id)}</li>`).join('');
-    return `<div class="other"><button type="button" data-npc="${i}" aria-expanded="${open}"><b style="background:${body}"></b>${name}: ${open ? 'hide' : 'see'} cards</button>
+    return `<div class="other"><button type="button" data-npc="${i}" aria-expanded="${open}"><b style="background:${body}"></b>${name.replace(' robot', '')}: ${open ? 'hide' : 'see'} cards</button>
       ${open ? `<ol>${cards}</ol>` : ''}</div>`;
   }).join('');
 }

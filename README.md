@@ -8,7 +8,7 @@ There are five parts, each on its own page:
 
 - **Paths:** 12 starter puzzles, planned in one go.
 - **Robot Factory:** played in rounds of a few cards, with belts, traps, boxes, lasers, mirrors, doors, bridges, other robots and portals. It has 24 tutorials in three sections: two for each machine, and six for portals.
-- **Missions:** 6 bigger factory boards that mix the machines, for one player.
+- **Missions:** 8 bigger factory boards that mix the machines, for one player.
 - **Arena:** 6 open boards for 2 to 4 players sharing a screen, as a race or a team. Each round everyone is dealt random cards, or you can switch to choosing any cards. Levels shared by link can be played this way too. Playing across devices is planned in [docs/PLAN.md](docs/PLAN.md).
 - **Level editor:** paint your own factory, test it, and share it with a link. You must beat your level before you can share it.
 

@@ -12,6 +12,8 @@ const ANSWERS = {
   'Grand tour': 'R F1 F3 L F1 F3 L F1 F3 R F2 F3 R F1 F3 F3 F3 R F3 F3 F3 F1 F3 F3 L F1 U F1 L F1 L F1 X',
   'Power station': 'R F3 F3 U F1 R F1 F3 U F1 R F3 R F3 L F2 R F1 F3 R F1 F3 R F1 L F1 L F1 R F2 F3 R F1 F3 X',
   'Night shift': 'F3 L R F1 R F3 F3 R F2 R F2 U F2 L F1 F3 F3 R F2 R F1 F3 F3 X',
+  Lighthouse: 'F2 R F3 F3 F3 L F3 U F2 F3 R F1 R F2 L F3 U F3 F3 F3 X',
+  'Special portal delivery': 'L L L F1 L F2 F3 R F1 L F1 R F2 R F1 U F1 L F2 L F3 L F3 F3 R F3 F3 L F1 X',
   'The whole works': 'F1 F1 R F2 F3 U F1 F3 L F2 L F1 F3 R F3 F3 F3 R F2 F3 U F2 L F3 U F1 L F3 L F1 F3 R F1 F3 R F2 X',
 };
 

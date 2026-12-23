@@ -127,7 +127,7 @@ main { display: grid; gap: 14px; }
 .lids { opacity: 0; transition: opacity .2s; }
 .asleep .lids { opacity: 1; }
 .done .check circle { fill: #ffcf4d; }
-#others { display: grid; gap: 6px; }
+#others { display: flex; flex-wrap: wrap; gap: 6px; }
 #others[hidden] { display: none; }
 .other { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .other button { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--empty); display: flex; align-items: center; gap: 8px; }
@@ -222,6 +222,7 @@ details[open] > summary::before { content: "▾"; }
   .together .menu button { flex: 1; }
   #chips:not([hidden]) + #say { min-height: 3.2em; }
   .row:has(+ #chips:not([hidden])) { margin: -3px 0; }
+  .other button { padding: 0 9px; gap: 6px; font-size: .95rem; }
   .numbered { gap: 8px; }
   .numbered #levels { flex: 1; }
   #players { padding: 0 8px; font-size: .95rem; }

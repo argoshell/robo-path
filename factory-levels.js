@@ -244,6 +244,45 @@ export const FACTORY = [
     robots: [{ x: 9, y: 5, facing: 'W', program: ['F3', 'F3', 'F2', 'U'] }],
   },
 
+  {
+    name: 'Lighthouse', part: 'Mission', facing: 'E', round: 5,
+    tip: 'The purple robot keeps bumping the mirror, so the light sweeps round. When does it reach the door?',
+    map: [
+      'S..#d#...b',
+      '.#.#.#.#..',
+      '.#.#.#....',
+      '.#..-..O..',
+      '...#...#..',
+      '.#........',
+      '.#.*.####D',
+      '......#...',
+      'P....T#.*.',
+      '.....b#..G',
+    ],
+    robots: [
+      { x: 3, y: 3, facing: 'E', program: ['F1', 'W'] },
+    ],
+  },
+  {
+    name: 'Special portal delivery', part: 'Mission', facing: 'E', round: 5,
+    tip: 'Post the box through the portal, fetch the battery, then cross the blinking bridge. Count the bumps!',
+    map: [
+      'S...~~P..x',
+      '.B.O~~....',
+      '....~~.##.',
+      '....~~.#b.',
+      '####~~.##*',
+      '....==....',
+      'G...~~....',
+      '###d######',
+      '#..-....T#',
+    ],
+    robots: [
+      { x: 2, y: 8, facing: 'E', program: ['F1', 'W'] },
+      { x: 6, y: 2, facing: 'S', program: ['F2', 'U'] },
+    ],
+  },
+
   // Arena: open boards for 2 to 4 players. Each S is a start, used in reading order; faces says which way each one looks.
   {
     name: 'Dash to the middle', part: 'Arena', facing: 'E', faces: 'ESNW', round: 5,

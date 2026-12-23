@@ -41,6 +41,8 @@
 
 - 2026-12-23: in level 24 (Round and round) the other robot goes faster and the opposite way, to make it harder. Built: two tiles per card, right to left; the shortest answer went from 7 cards to 9.
 
+- 2026-12-23: "Another couple levels with portals and maybe robots repeatedly bumping lasers should be added to the missions for extra spice" (read as bumping the mirrors). Built: missions 7 (Lighthouse) and 8 (Special portal delivery). In both, a robot bumps a mirror every other card, so the light is on for 2 cards in every 8.
+
 ## Chosen while building, not yet reviewed
 
 Arena and portals:
