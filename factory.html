@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Factory - Robo Path</title>
+<meta name="description" content="Advanced robot programming for children: belts, traps, boxes, lasers, mirrors and other robots.">
+<meta name="theme-color" content="#0d6a80">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="factory">
+<header>
+  <h1>Robot Factory</h1>
+  <div class="tools">
+    <a class="plain" href="./">Paths</a>
+    <button id="sound" class="plain" type="button"></button>
+  </div>
+</header>
+<nav aria-label="Choose a level"><ol id="levels"></ol></nav>
+<main>
+  <section class="play" aria-label="Board">
+    <h2 id="name"></h2>
+    <svg id="board" role="img"></svg>
+  </section>
+  <section class="panel" aria-label="Robot program">
+    <div class="row">
+      <p id="status"></p>
+      <button id="restart" class="plain dark" type="button">Start over</button>
+    </div>
+    <p id="say" role="status"></p>
+    <div id="others"></div>
+    <h3>My next cards</h3>
+    <ol id="program"></ol>
+    <div class="row">
+      <button id="go" type="button"></button>
+      <button id="clear" class="plain dark" type="button">Clear all</button>
+    </div>
+    <h3 id="pick">Pick a card</h3>
+    <div id="cards" role="group" aria-labelledby="pick"></div>
+  </section>
+</main>
+<noscript>Robot Factory needs JavaScript to run.</noscript>
+<script type="module" src="factory.js"></script>
+</body>
+</html>

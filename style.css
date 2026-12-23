@@ -29,6 +29,8 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
 
 header, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tools { display: flex; gap: 8px; }
+a.plain { display: inline-flex; align-items: center; color: inherit; }
 .plain { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--deep); }
 .plain.dark { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; }
 .plain.dark:disabled { visibility: hidden; }
@@ -84,6 +86,37 @@ main { display: grid; gap: 14px; }
 #flag.won { animation: wave .35s ease-in-out 6 alternate; }
 @keyframes wave { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 
+/* ---------- Robot Factory ---------- */
+#status { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.hearts { color: #c9301c; font-size: 1.5rem; line-height: 1; letter-spacing: 2px; }
+.hearts i { color: #b9cfcd; font-style: normal; }
+.thing { transition: transform .32s ease-in-out, opacity .32s; }
+.thing.still { transition: none; }
+.thing.under { opacity: .35; transition-duration: .6s; }
+.npc { cursor: pointer; }
+.zapped { animation: zap .16s steps(2) 4; }
+@keyframes zap { to { opacity: .15; } }
+.bar { transition: transform .25s; }
+.bar.still { transition: none; }
+#beam, #glow { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+#beam { stroke: #ff2d16; stroke-width: 7; }
+#glow { stroke: #ff2d16; stroke-width: 20; opacity: .25; }
+.lamp { fill: #5d747f; }
+.lit .lamp { fill: #6dff8f; }
+.shut { transition: opacity .2s; }
+.open .shut { opacity: 0; }
+.got .battery { opacity: 0; }
+.done .check circle { fill: #ffcf4d; }
+#others { display: grid; gap: 6px; }
+#others[hidden] { display: none; }
+.other { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.other button { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--empty); display: flex; align-items: center; gap: 8px; }
+.other b { width: 18px; height: 18px; border-radius: 6px; }
+.other ol { display: flex; flex-wrap: wrap; gap: 8px; }
+.other li { width: 40px; height: 40px; border-radius: 10px; display: grid; place-content: center; }
+.other li svg { width: 26px; height: 26px; }
+.other li.next { box-shadow: 0 0 0 2px var(--foam), 0 0 0 5px var(--ink); }
+
 @media (min-width: 860px) {
   main { grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
   #board { height: min(68dvh, 580px); }
@@ -99,6 +132,9 @@ main { display: grid; gap: 14px; }
   #say { min-height: 4.4em; padding: 6px 12px; font-size: 1rem; line-height: 1.3; }
 }
 @media (max-width: 559px) {
+  h1 { font-size: 1.3rem; }
+  .tools .plain { padding: 0 10px; }
+  .factory #board { height: clamp(170px, 30dvh, 420px); }
   #program { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   #program button { height: 46px; }
   #program .card svg { width: 30px; height: 30px; }
@@ -107,5 +143,5 @@ main { display: grid; gap: 14px; }
   #go { min-height: 50px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, #robot, #robot.sunk { transition: none !important; animation: none !important; }
+  *, #robot, #robot.sunk, .thing { transition: none !important; animation: none !important; }
 }

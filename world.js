@@ -1,0 +1,284 @@
+// Rules of the Robot Factory: no page code here, so the tests can run it in Node.
+// The order of play within one card is described in docs/PLAN.md.
+import { CARDS, DIRS, DX, DY } from './engine.js';
+
+export const HEARTS = 3;
+const BELTS = '^>v<';                 // same order as DIRS
+const EMITTERS = 'urdl';              // laser firing up, right, down, left
+const MIRRORS = '-\\|/';              // each is the one before, turned clockwise
+const key = (x, y) => `${x},${y}`;
+const facing = (e) => ((e.angle % 4) + 4) % 4;   // angle counts quarter turns and never wraps, so turns animate the short way
+
+/* ---------- reading a level ---------- */
+// Splits a level into the fixed board and the state that changes during play.
+export function load(level, playerCount = 1) {
+  const board = {
+    w: Math.max(...level.map.map((r) => r.length)), h: level.map.length,
+    tiles: new Map(), checkpoints: 0, batteries: 0, spots: [], emitters: [], sensors: [],
+  };
+  const state = { players: [], npcs: [], boxes: [], mirrors: [], open: false, beams: [], lit: [], end: null };
+  let start;
+  level.map.forEach((row, y) => [...row].forEach((c, x) => {
+    let tile = c;
+    if (c === 'S') { start = { x, y }; tile = '.'; }
+    if (c === 'B') { state.boxes.push({ x, y, home: { x, y }, jumps: 0 }); tile = '.'; }
+    if (MIRRORS.includes(c)) { state.mirrors.push({ x, y, turn: MIRRORS.indexOf(c) }); tile = 'm'; }
+    if (c === 'x') board.spots.push({ x, y });
+    if (c === 'b') board.batteries++;
+    if (c === 'T') board.sensors.push(key(x, y));
+    if (EMITTERS.includes(c)) board.emitters.push({ x, y, dir: EMITTERS.indexOf(c) });
+    if (c >= '1' && c <= '9') board.checkpoints++;
+    board.tiles.set(key(x, y), tile);
+  }));
+  const angle = DIRS.indexOf(level.facing);
+  board.start = start;
+  for (let i = 0; i < playerCount; i++) {
+    state.players.push({ ...start, angle, hearts: HEARTS, save: { ...start, angle }, got: [], next: 1, out: false, jumps: 0 });
+  }
+  state.npcs = (level.robots ?? []).map((r) => {
+    const home = { x: r.x, y: r.y, angle: DIRS.indexOf(r.facing) };
+    return { ...home, home, program: r.program, pc: 0, jumps: 0 };
+  });
+  refreshLasers(board, state);
+  return { board, state };
+}
+
+/* ---------- looking things up ---------- */
+const tileAt = (board, x, y) => board.tiles.get(key(x, y)) ?? '~';
+const isHazard = (t) => t === '~' || t === '*';
+const things = (s) => [...s.players, ...s.npcs, ...s.boxes];
+const thingAt = (s, x, y) => things(s).find((e) => !e.sunk && e.x === x && e.y === y);
+export const doorOpen = (s, x, y) => s.open || !!thingAt(s, x, y);
+
+function isSolid(board, s, x, y) {
+  const t = tileAt(board, x, y);
+  return t === '#' || t === 'm' || t === 'T' || EMITTERS.includes(t) || (t === 'D' && !doorOpen(s, x, y));
+}
+
+export const onFlag = (board, p) => tileAt(board, p.x, p.y) === 'G';
+
+// What a player still has to do before the flag counts.
+export function todo(board, s, p) {
+  return {
+    batteries: board.batteries - p.got.length,
+    boxes: board.spots.filter((t) => !s.boxes.some((b) => b.x === t.x && b.y === t.y)).length,
+    checkpoints: board.checkpoints - (p.next - 1),
+  };
+}
+const allDone = (board, s, p) => Object.values(todo(board, s, p)).every((n) => n === 0);
+
+/* ---------- lasers ---------- */
+function reflect(turn, dir) {
+  const flat = turn === 0;            // -
+  const tall = turn === 2;            // |
+  if (flat || tall) return (dir % 2 === 1) === flat ? dir : null;   // slips past the thin edge, or bounces straight back
+  return turn === 1 ? 3 - dir : [1, 0, 3, 2][dir];                  // \ then /
+}
+
+function trace(board, s) {
+  const beams = [];
+  const hit = new Set();
+  const lit = new Set();
+  for (const { x: ex, y: ey, dir: ed } of board.emitters) {
+    let [x, y, dir] = [ex, ey, ed];
+    const points = [[x, y]];
+    const seen = new Set();
+    for (;;) {
+      x += DX[dir];
+      y += DY[dir];
+      const t = tileAt(board, x, y);
+      if (!board.tiles.has(key(x, y)) && (x < 0 || y < 0 || x >= board.w || y >= board.h)) {
+        points.push([x - DX[dir] * 0.4, y - DY[dir] * 0.4]);
+        break;
+      }
+      if (t === 'm') {
+        const step = `${key(x, y)},${dir}`;
+        const next = seen.has(step) ? null : reflect(s.mirrors.find((m) => m.x === x && m.y === y).turn, dir);
+        seen.add(step);
+        points.push([x, y]);
+        if (next === null) break;
+        dir = next;
+        continue;
+      }
+      const thing = thingAt(s, x, y);
+      if (thing || isSolid(board, s, x, y)) {
+        if (s.players.includes(thing)) hit.add(thing);
+        if (t === 'T') lit.add(key(x, y));
+        points.push([x - DX[dir] * 0.36, y - DY[dir] * 0.36]);
+        break;
+      }
+    }
+    beams.push(points);
+  }
+  return { beams, hit, lit };
+}
+
+// Doors follow the lasers and lasers pass open doors, so settle the two together.
+function refreshLasers(board, s) {
+  let r;
+  for (let i = 0; i < 4; i++) {
+    r = trace(board, s);
+    const open = board.sensors.length > 0 && r.lit.size === board.sensors.length;
+    if (open === s.open) break;
+    s.open = open;
+  }
+  s.beams = r.beams;
+  s.lit = [...r.lit];
+  return r.hit;
+}
+
+/* ---------- moving ---------- */
+function shove(board, s, e, dir) {
+  const x = e.x + DX[dir];
+  const y = e.y + DY[dir];
+  if (isSolid(board, s, x, y)) return false;
+  const other = thingAt(s, x, y);
+  if (other && !shove(board, s, other, dir)) return false;
+  e.x = x;
+  e.y = y;
+  return true;
+}
+
+// Drives one tile ahead. Returns 'moved', 'bump' (turned a mirror) or 'blocked'.
+function drive(board, s, e) {
+  const dir = facing(e);
+  const mirror = s.mirrors.find((m) => m.x === e.x + DX[dir] && m.y === e.y + DY[dir]);
+  if (mirror) {
+    // Driving left or right hits a left or right side: clockwise. Up or down: anticlockwise.
+    mirror.turn = (mirror.turn + (dir % 2 === 1 ? 1 : 3)) % 4;
+    mirror.angle = (mirror.angle ?? 0) + (dir % 2 === 1 ? 1 : -1);
+    return 'bump';
+  }
+  return shove(board, s, e, dir) ? 'moved' : 'blocked';
+}
+
+// The free floor tile nearest to a spot, for things coming back after a fall.
+function freeSpot(board, s, from) {
+  const queue = [from];
+  const seen = new Set([key(from.x, from.y)]);
+  for (const { x, y } of queue) {
+    if (!isHazard(tileAt(board, x, y)) && !isSolid(board, s, x, y) && !thingAt(s, x, y)) return { x, y };
+    for (let d = 0; d < 4; d++) {
+      const n = { x: x + DX[d], y: y + DY[d] };
+      if (seen.has(key(n.x, n.y)) || !board.tiles.has(key(n.x, n.y))) continue;
+      seen.add(key(n.x, n.y));
+      queue.push(n);
+    }
+  }
+  return from;
+}
+
+/* ---------- one card ---------- */
+// Plays one card for every player (cards[i] may be missing), then the board.
+// Returns the new state and, unless record is false, a list of { kind, state } frames to animate.
+export function beat(board, before, cards, { record = true, first = 0 } = {}) {
+  const s = structuredClone(before);
+  const frames = [];
+  const frame = (kind) => { if (record) frames.push({ kind, state: structuredClone(s) }); };
+
+  // After anything moves: pick things up, update lasers, show it, then deal with falls.
+  const settle = (kind) => {
+    for (const p of s.players) {
+      const t = tileAt(board, p.x, p.y);
+      if (t === 'b' && !p.got.includes(key(p.x, p.y))) { p.got.push(key(p.x, p.y)); kind = 'pickup'; }
+      if (t === String(p.next)) { p.next++; p.save = { x: p.x, y: p.y, angle: p.angle }; kind = 'pickup'; }
+    }
+    const fallen = things(s).filter((e) => isHazard(tileAt(board, e.x, e.y)));
+    fallen.forEach((e) => { e.sunk = true; });
+    refreshLasers(board, s);
+    frame(fallen.length ? 'fall' : kind);
+    if (!fallen.length) return;
+    for (const e of fallen) {
+      const isPlayer = s.players.includes(e);
+      if (isPlayer) {
+        e.hearts--;
+        e.out = true;                 // sits out the rest of the round
+        if (e.hearts <= 0) { s.end = 'lost'; continue; }
+      }
+      const home = isPlayer ? e.save : e.home;
+      Object.assign(e, freeSpot(board, s, home), 'angle' in home ? { angle: home.angle } : {});
+      if (e.program) e.pc = -1;       // starts its loop again; the step at the end of the beat makes this 0
+      e.sunk = false;
+      e.jumps++;
+    }
+    refreshLasers(board, s);
+    frame('return');
+  };
+
+  // 1. Players, one after another
+  for (let n = 0; n < s.players.length && !s.end; n++) {
+    const i = (first + n) % s.players.length;
+    const p = s.players[i];
+    const card = CARDS[cards[i]];
+    if (!card || p.out) continue;
+    if (card.stop) {
+      if (onFlag(board, p) && allDone(board, s, p)) { s.end = 'won'; s.winner = i; }
+      frame('wait');
+    } else if (card.turn) {
+      p.angle += card.turn;
+      settle('turn');
+    } else {
+      for (let k = 0; k < card.move && !p.out; k++) {
+        const r = drive(board, s, p);
+        settle(r);
+        if (r !== 'moved') break;
+      }
+    }
+  }
+  if (s.end) return { state: s, frames };
+
+  // 2. Other robots, side by side in the animation but in list order in the rules
+  const busy = s.npcs.map((r) => CARDS[r.program[r.pc % r.program.length]]);
+  for (let k = 0; k < 3 && !s.end; k++) {
+    let any = false;
+    s.npcs.forEach((r, i) => {
+      const card = busy[i];
+      if (!card) return;
+      if (card.turn) { r.angle += card.turn; busy[i] = null; any = true; }
+      else if (card.move > k) {
+        any = true;
+        if (drive(board, s, r) !== 'moved' || isHazard(tileAt(board, r.x, r.y))) busy[i] = null;
+      }
+    });
+    if (!any) break;
+    settle('other');
+  }
+  s.npcs.forEach((r) => { r.pc = (r.pc + 1) % r.program.length; });
+  if (s.end) return { state: s, frames };
+
+  // 3. Belts carry everything at the same moment
+  const riding = new Map();
+  for (const e of things(s)) {
+    const d = BELTS.indexOf(tileAt(board, e.x, e.y));
+    if (d >= 0) riding.set(e, { x: e.x + DX[d], y: e.y + DY[d] });
+  }
+  for (let stuck = [null]; stuck.length;) {
+    stuck = [...riding].filter(([e, to]) => {
+      const there = thingAt(s, to.x, to.y);
+      const next = riding.get(there);
+      const swap = next && next.x === e.x && next.y === e.y;
+      const clash = [...riding].some(([o, t]) => o !== e && t.x === to.x && t.y === to.y);
+      return isSolid(board, s, to.x, to.y) || (there && !next) || swap || clash;
+    });
+    stuck.forEach(([e]) => riding.delete(e));
+  }
+  if (riding.size) {
+    riding.forEach((to, e) => Object.assign(e, to));
+    settle('belt');
+  }
+  if (s.end) return { state: s, frames };
+
+  // 4. Lasers fire
+  const hit = [...refreshLasers(board, s)].filter((p) => !p.out);
+  if (hit.length) {
+    hit.forEach((p) => { p.hearts--; });
+    if (hit.some((p) => p.hearts <= 0)) s.end = 'lost';
+    s.zapped = hit.map((p) => s.players.indexOf(p));
+    frame('zap');
+    delete s.zapped;
+  }
+  return { state: s, frames };
+}
+
+// Everyone may play again in a new round.
+export const newRound = (s) => ({ ...s, players: s.players.map((p) => ({ ...p, out: false })) });

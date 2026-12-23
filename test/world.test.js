@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FACTORY } from '../factory-levels.js';
+import { CARDS } from '../engine.js';
+import { load, beat, newRound, HEARTS } from '../world.js';
+
+const mod = (n) => ((n % 4) + 4) % 4;
+const id = (s) => {
+  const p = s.players[0];
+  return JSON.stringify([p.x, p.y, mod(p.angle), [...p.got].sort(), p.next,
+    s.npcs.map((r) => [r.x, r.y, mod(r.angle), r.pc]),
+    s.boxes.map((b) => `${b.x},${b.y}`).sort(), s.mirrors.map((m) => m.turn)]);
+};
+
+// Fewest cards that finish a level without losing a heart.
+function solve(level) {
+  const { board, state } = load(level);
+  const cards = level.cards ?? Object.keys(CARDS);
+  let edge = [{ state, program: [] }];
+  const seen = new Set([id(state)]);
+  while (edge.length) {
+    const next = [];
+    for (const { state: s, program } of edge) {
+      for (const card of cards) {
+        const r = beat(board, s, [card], { record: false }).state;
+        if (r.end === 'won') return [...program, card];
+        if (r.players[0].hearts < HEARTS || seen.has(id(r))) continue;
+        seen.add(id(r));
+        next.push({ state: r, program: [...program, card] });
+      }
+    }
+    edge = next;
+  }
+  return null;
+}
+
+const play = (level, program) => {
+  const { board, state } = load({ facing: 'E', round: 9, ...level });
+  let s = state;
+  for (const card of program.split(' ')) s = beat(board, s, [card], { record: false }).state;
+  return s;
+};
+const pos = (e) => [e.x, e.y];
+
+FACTORY.forEach((level, i) => {
+  test(`factory ${i + 1} (${level.name}) can be finished unhurt`, () => {
+    const program = solve(level);
+    assert.ok(program, 'no solution');
+    console.log(`F${i + 1}. ${level.name}: ${program.length} cards, ${Math.ceil(program.length / level.round)} rounds of ${level.round}  ${program.join(' ')}`);
+    assert.equal(play(level, program.join(' ')).end, 'won');
+  });
+});
+
+test('belts carry robots and boxes after each card', () => {
+  assert.deepEqual(pos(play({ map: ['S>>.'] }, 'F1').players[0]), [2, 0]);
+  assert.deepEqual(pos(play({ map: ['SB>>.'] }, 'F1').boxes[0]), [3, 0]);
+});
+
+test('a belt does not push into walls, and riders do not share a tile', () => {
+  assert.deepEqual(pos(play({ map: ['S>#'] }, 'F1 X').players[0]), [1, 0]);
+  const s = play({ map: ['S>.<', '...^'], robots: [{ x: 3, y: 0, facing: 'W', program: ['X'] }] }, 'F1');
+  assert.deepEqual([pos(s.players[0]), pos(s.npcs[0])], [[1, 0], [3, 0]]);
+});
+
+test('traps, water and the edge cost a heart and lead back to the checkpoint', () => {
+  for (const map of [['S1*.'], ['S1~.'], ['S1']]) {
+    const p = play({ map }, 'F1 F1').players[0];
+    assert.deepEqual([p.x, p.hearts, p.out], [1, 2, true]);
+  }
+});
+
+test('a robot that fell sits out until the next round', () => {
+  const { board, state } = load({ map: ['S.*'], facing: 'E' });
+  let s = beat(board, state, ['F2']).state;
+  s = beat(board, s, ['F1']).state;
+  assert.equal(s.players[0].x, 0);
+  s = beat(board, newRound(s), ['F1']).state;
+  assert.equal(s.players[0].x, 1);
+});
+
+test('losing the last heart ends the mission', () => {
+  const { board, state } = load({ map: ['S*'], facing: 'E' });
+  let s = state;
+  for (let i = 0; i < 3; i++) s = beat(board, newRound(s), ['F1']).state;
+  assert.equal(s.end, 'lost');
+});
+
+test('pushing moves a whole row unless something solid is behind it', () => {
+  let s = play({ map: ['SBB..'] }, 'F1');
+  assert.deepEqual([s.players[0].x, ...s.boxes.map((b) => b.x)], [1, 2, 3]);
+  s = play({ map: ['SBB#.'] }, 'F1');
+  assert.deepEqual([s.players[0].x, ...s.boxes.map((b) => b.x)], [0, 1, 2]);
+});
+
+test('a box that falls in comes back where it began, or beside it if that is taken', () => {
+  assert.deepEqual(pos(play({ map: ['SB.*'] }, 'F2').boxes[0]), [1, 0]);
+  assert.deepEqual(pos(play({ map: ['SB*', '...'] }, 'F1').boxes[0]), [1, 1]);
+});
+
+test('lasers hurt only a robot that ends a card in the beam', () => {
+  const map = ['#d##', 'S...', '####'];
+  assert.equal(play({ map }, 'F2').players[0].hearts, 3);
+  assert.equal(play({ map }, 'F1').players[0].hearts, 2);
+  assert.equal(play({ map }, 'F1 X').players[0].hearts, 1);
+});
+
+test('mirrors turn by the side that is bumped, once per card', () => {
+  const turn = (map, facing, program) => play({ map, facing }, program).mirrors[0].turn;
+  assert.equal(turn(['S-.'], 'E', 'F1'), 1);      // left side: clockwise
+  assert.equal(turn(['.-S'], 'W', 'F1'), 1);      // right side: clockwise
+  assert.equal(turn(['S', '-'], 'S', 'F1'), 3);   // top: anticlockwise
+  assert.equal(turn(['-', 'S'], 'N', 'F1'), 3);   // bottom: anticlockwise
+  assert.equal(turn(['S-.'], 'E', 'F3'), 1);
+});
+
+test('each mirror position sends the beam the right way', () => {
+  // The laser fires right into a mirror in the middle; see which target lights up.
+  const lit = (m) => load({ map: ['..T..', '.....', `r.${m}.T`, '.....', '..T..', 'S....'], facing: 'E' }).state.lit;
+  assert.deepEqual(lit('/'), ['2,0']);
+  assert.deepEqual(lit('\\'), ['2,4']);
+  assert.deepEqual(lit('-'), ['4,2']);
+  assert.deepEqual(lit('|'), []);
+});
+
+test('beams from every side bounce off a slanted mirror correctly', () => {
+  // [laser, its place] fires into \ in the centre; the target sits where the beam should leave.
+  const lit = (map) => load({ map: [...map, 'S..'], facing: 'E' }).state.lit.length;
+  assert.equal(lit(['.d.', '.\\T', '...']), 1);   // down leaves right
+  assert.equal(lit(['...', 'T\\.', '.u.']), 1);   // up leaves left
+  assert.equal(lit(['.T.', '.\\l', '...']), 1);   // left leaves up
+  assert.equal(lit(['.d.', 'T/.', '...']), 1);    // down leaves left
+  assert.equal(lit(['...', './T', '.u.']), 1);    // up leaves right
+  assert.equal(lit(['...', './l', '.T.']), 1);    // left leaves down
+});
+
+test('doors open only while the target is lit', () => {
+  const map = ['S.D.', 'r.BT'];
+  assert.equal(load({ map, facing: 'E' }).state.open, false);
+  assert.equal(play({ map }, 'F2').players[0].x, 1);
+  assert.equal(play({ map: ['S.D.', 'r..T'] }, 'F3').players[0].x, 3);
+});
+
+test('other robots repeat their program and push the player', () => {
+  const s = play({ map: ['.S...'], robots: [{ x: 0, y: 0, facing: 'E', program: ['F1', 'X'] }] }, 'X X X');
+  assert.deepEqual([s.npcs[0].x, s.players[0].x, s.npcs[0].pc], [2, 3, 1]);
+});
+
+test('Stop wins only on the flag with everything done', () => {
+  assert.equal(play({ map: ['SbG'] }, 'F2 X').end, 'won');
+  assert.equal(play({ map: ['S.G', '.b.'] }, 'F2 X').end, null);
+  assert.equal(play({ map: ['S2G', '.1.'] }, 'F2 X').end, null);
+  assert.equal(play({ map: ['S.G', '.Bx'] }, 'F2 X').end, null);
+  assert.equal(play({ map: ['S.G'] }, 'F2').end, null);
+});

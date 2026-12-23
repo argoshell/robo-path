@@ -4,7 +4,12 @@ A robot programming game for children, played in the browser. Pick cards (Move 1
 
 **Play:** https://argoshell.github.io/robo-path/
 
-There are 12 paths. All of them are open from the start. Finished paths and the sound setting are saved in the player's own browser; the game collects nothing and loads nothing from other sites.
+There are two parts:
+
+- **Paths:** 12 starter puzzles, planned in one go.
+- **Robot Factory:** played in rounds of a few cards, with belts, traps, boxes, lasers, mirrors, doors and other robots. So far it has 12 tutorials, two for each machine. Missions, a level editor and multiplayer are planned in [docs/PLAN.md](docs/PLAN.md).
+
+All levels are open from the start. Finished levels and the sound setting are saved in the player's own browser; the game collects nothing and loads nothing from other sites.
 
 Keyboard: up arrow = Move 1, left / right = turn, down = turn around, S = Stop, Backspace = take out a card.
 
@@ -14,13 +19,14 @@ Plain HTML, CSS and JavaScript with no build step.
 
 | File | What it holds |
 | --- | --- |
-| `levels.js` | The paths, drawn as text maps. Edit this to add or change a path. |
-| `engine.js` | The rules. No page code. |
-| `app.js`, `style.css`, `index.html` | The page. |
-| `test/` | Checks the rules, and that every path can be solved in its card spaces. |
+| `levels.js`, `factory-levels.js` | The levels, drawn as text maps. Edit these to add or change one. |
+| `engine.js`, `world.js` | The rules for Paths and for the Factory. No page code. |
+| `index.html` + `app.js`, `factory.html` + `factory.js` | The two pages. |
+| `ui.js`, `style.css` | What both pages share. |
+| `test/` | Checks the rules, and that every level can be finished. |
 
 - Run it: `npm start`, then open http://localhost:8670
-- Test it: `npm test` (also prints the shortest answer to each path)
+- Test it: `npm test` (also prints the shortest answer to each level)
 - Publish it: push to `main`. GitHub Actions runs the tests, then deploys to GitHub Pages.
 
 Decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).

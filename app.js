@@ -1,21 +1,15 @@
 import { LEVELS } from './levels.js';
 import { CARDS, parse, run, atGoal } from './engine.js';
+import {
+  $, wait, store, beep, soundButton, robotArt, programHtml, cardButtons, levelButtons, centerLevel, showBoard, KEYS,
+} from './ui.js';
 
-const $ = (id) => document.getElementById(id);
 const CELL = 100;
 const STEP_MS = 460;
 const mid = (n) => n * CELL + CELL / 2;
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const spot = (k) => k.split(',').map(Number);
 
-// Progress stays in this browser only. Storage can be blocked, so never rely on it.
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem(`robo-path:${k}`)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(`robo-path:${k}`, JSON.stringify(v)); } catch { /* play on */ } },
-};
-
 const solved = new Set(store.get('solved', []));
-let sound = store.get('sound', true);
 let index = 0;
 let level, board;
 let program = [];
@@ -25,52 +19,7 @@ let mark = -1;         // card being played, or the card that went wrong
 let angle = 0;
 let runId = 0;         // changes whenever a run must stop
 
-/* ---------- sound ---------- */
-let audio;
-function beep(...notes) {
-  if (!sound) return;
-  try {
-    audio ??= new AudioContext();
-    audio.resume();
-    notes.forEach((freq, i) => {
-      const t = audio.currentTime + i * 0.11;
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.13, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      osc.connect(gain).connect(audio.destination);
-      osc.start(t);
-      osc.stop(t + 0.15);
-    });
-  } catch { /* no sound available */ }
-}
-
 /* ---------- drawing ---------- */
-const line = 'fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
-const ICONS = {
-  L: `<path ${line} d="M26 30V17a5 5 0 0 0-5-5H7M13 5l-7 7 7 7"/>`,
-  R: `<path ${line} d="M10 30V17a5 5 0 0 1 5-5h14M23 5l7 7-7 7"/>`,
-  X: `<path ${line} d="M12 4h12l8 8v12l-8 8H12l-8-8V12z"/><rect x="12.5" y="12.5" width="11" height="11" rx="2" fill="currentColor"/>`,
-  U: `<path ${line} d="M27 30V15a8 8 0 0 0-16 0v13M4 22l7 7 7-7"/>`,
-};
-function icon(id) {
-  const art = ICONS[id]
-    ?? `<path ${line} d="M12 30V7M5 14l7-7 7 7"/><text x="28" y="27" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">${CARDS[id].move}</text>`;
-  return `<svg viewBox="0 0 36 36" aria-hidden="true">${art}</svg>`;
-}
-const cardClass = (id) => `card ${CARDS[id].move ? 'move' : id}`;
-
-const ROBOT = `
-  <rect x="-36" y="-26" width="14" height="56" rx="6" fill="#2b2f3a"/>
-  <rect x="22" y="-26" width="14" height="56" rx="6" fill="#2b2f3a"/>
-  <rect x="-28" y="-34" width="56" height="66" rx="15" fill="#e5432d"/>
-  <rect x="-16" y="6" width="32" height="17" rx="6" fill="#a82a18"/>
-  <circle cx="-8" cy="14.5" r="3.5" fill="#ffcf4d"/><circle cx="8" cy="14.5" r="3.5" fill="#fff"/>
-  <circle cx="-13" cy="-15" r="11" fill="#fff"/><circle cx="13" cy="-15" r="11" fill="#fff"/>
-  <circle cx="-13" cy="-20" r="5.5" fill="#1c2430"/><circle cx="13" cy="-20" r="5.5" fill="#1c2430"/>`;
-
 const tileRects = (tiles, drop, fill) => tiles.map(({ x, y }) =>
   `<rect x="${x * CELL + 3}" y="${y * CELL + drop}" width="94" height="94" rx="14" fill="${fill}"/>`).join('');
 
@@ -98,7 +47,7 @@ function drawBoard() {
     </g></g>
     ${batteries.map(batteryArt).join('')}
     <g id="splash"><circle class="ring" r="8"/><circle class="ring" r="8"/></g>
-    <g id="robot">${ROBOT}</g>`;
+    <g id="robot">${robotArt()}</g>`;
 
   const facing = { N: 'up', E: 'right', S: 'down', W: 'left' }[level.facing];
   const at = ({ x, y }) => `column ${x + 1}, row ${y + 1}`;
@@ -128,35 +77,15 @@ function resetRobot() {
   document.querySelectorAll('.battery').forEach((b) => b.classList.remove('got'));
 }
 
-// On small screens the board can be scrolled away when Go is pressed.
-function showBoard() {
-  if ($('board').getBoundingClientRect().top >= 0) return;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $('name').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-}
-
 const say = (text) => { $('say').textContent = text; };
 
 /* ---------- controls ---------- */
-function slotHtml(slot, full, busy) {
-  // The open space sits at the cursor, so cards after it show one place later.
-  const open = !full && slot === cursor;
-  const i = full || slot < cursor ? slot : slot - 1;
-  const id = open ? undefined : program[i];
-  const off = busy ? 'disabled' : '';
-  if (!id) {
-    const label = open ? `Space ${slot + 1}, next card goes here` : `Empty space ${slot + 1}`;
-    return `<li><button type="button" class="empty ${open ? 'next' : ''}" aria-label="${label}" ${off}>${slot + 1}</button></li>`;
-  }
-  const state = i !== mark ? '' : phase === 'failed' ? 'bad' : 'now';
-  const note = state === 'bad' ? ', this card went wrong' : '';
-  return `<li><button type="button" class="${cardClass(id)} ${state}" data-i="${i}" aria-label="Card ${i + 1}, ${CARDS[id].label}${note}. Take out" ${off}>${icon(id)}</button></li>`;
-}
-
 function render() {
   const full = program.length >= level.slots;
   const busy = phase === 'running';
-  $('program').innerHTML = Array.from({ length: level.slots }, (_, s) => slotHtml(s, full, busy)).join('');
+  $('program').innerHTML = programHtml({
+    cards: program, cursor, slots: level.slots, busy, mark, markClass: phase === 'failed' ? 'bad' : 'now',
+  });
   $('cards').querySelectorAll('button').forEach((b) => { b.disabled = busy || full || phase === 'won'; });
   $('clear').disabled = busy || !program.length;
 
@@ -166,9 +95,7 @@ function render() {
   }[phase];
   $('go').disabled = phase === 'edit' && !program.length;
 
-  $('levels').innerHTML = LEVELS.map((l, i) => `<li><button type="button" data-level="${i}" class="${solved.has(i) ? 'done' : ''}"
-    ${i === index ? 'aria-current="true"' : ''} aria-label="Path ${i + 1}, ${l.name}${solved.has(i) ? ', finished' : ''}">${i + 1}</button></li>`).join('');
-  $('sound').textContent = sound ? 'Sound on' : 'Sound off';
+  $('levels').innerHTML = levelButtons(LEVELS, index, solved);
 }
 
 function loadLevel(i) {
@@ -180,16 +107,12 @@ function loadLevel(i) {
   phase = 'edit';
   store.set('level', i);
   $('name').textContent = `Path ${i + 1}: ${level.name}`;
-  $('cards').innerHTML = level.cards.map((id) =>
-    `<button type="button" class="${cardClass(id)}" data-card="${id}">${icon(id)}${CARDS[id].label}</button>`).join('');
+  $('cards').innerHTML = cardButtons(level.cards);
   drawBoard();
   resetRobot();
   say(level.tip);
   render();
-  // The path numbers are one sideways-scrolling row on phones.
-  const row = $('levels');
-  const here = row.children[i];
-  row.scrollLeft = here.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
+  centerLevel($('levels'), i);
 }
 
 // Any change to the program after a run puts the robot back at the start.
@@ -325,15 +248,10 @@ $('levels').addEventListener('click', (e) => {
   loadLevel(Number(b.dataset.level));
   $('levels').children[index].firstElementChild.focus();
 });
-$('sound').addEventListener('click', () => {
-  sound = !sound;
-  store.set('sound', sound);
-  render();
-  beep(520);
-});
+soundButton($('sound'));
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const card = { ArrowUp: 'F1', ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'U', s: 'X', S: 'X' }[e.key];
+  const card = KEYS[e.key];
   if (card && level.cards.includes(card)) { e.preventDefault(); addCard(card); }
   else if (e.key === 'Backspace') { e.preventDefault(); removeCard(cursor - 1); }
 });

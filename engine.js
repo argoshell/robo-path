@@ -10,8 +10,8 @@ export const CARDS = {
 };
 
 export const DIRS = 'NESW';
-const DX = [0, 1, 0, -1];
-const DY = [-1, 0, 1, 0];
+export const DX = [0, 1, 0, -1];
+export const DY = [-1, 0, 1, 0];
 const key = (x, y) => `${x},${y}`;
 
 export function parse(level) {

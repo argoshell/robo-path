@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: mkdir _site && cp index.html style.css app.js engine.js levels.js icon.svg _site/
+      - run: mkdir _site && cp *.html *.css *.js icon.svg _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: deployment

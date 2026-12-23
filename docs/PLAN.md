@@ -1,0 +1,31 @@
+# Plan: Robot Factory (advanced mode)
+
+Built from Jason's interview answers of 2026-12-23, numbered in [DECISIONS.md](DECISIONS.md). Each stage goes live when it works.
+
+| Stage | What | Status |
+| --- | --- | --- |
+| 1 | New rules engine and 12 tutorials, two per component | built, awaiting Jason's review |
+| 2 | Full missions of about 10x10, then the level editor with share links | next |
+| 3 | Several players on one device: race and team | |
+| 4 | Players on different devices: room codes with Firebase | needs a Firebase project owned by Jason |
+
+## Rules
+
+Each card is one beat. In every beat, in this order:
+
+1. Players play their card, one after another.
+2. The other robots play the next card of their loop.
+3. Belts carry everything on them one tile.
+4. Lasers fire. A robot ending the beat in a beam loses a heart. Passing through during a move is safe.
+
+- **Traps and water** (and the edge of the board) cost a heart, send the robot to its last checkpoint and end its round. No hearts left means starting the mission over.
+- **Checkpoints** are numbered and must be touched in order. The last one touched is where the robot comes back.
+- **Pushing:** a robot shoves whatever is ahead, and that can shove the next thing. Something solid behind stops them all.
+- **Boxes** go on the marked tiles. A box that falls in comes back where it began, so a mission cannot be spoiled that way.
+- **Mirrors** turn one eighth of a circle per bump, and a bump ends the rest of that move card. Left and right sides turn it clockwise, top and bottom anticlockwise. Only a robot driving into a mirror turns it, not one being pushed or carried.
+- **Doors** are open while every laser target is lit. A door never closes on something standing in it.
+- **Winning:** Stop on the flag with all batteries, boxes and checkpoints done. Stop anywhere else waits one beat.
+
+## Files
+
+`world.js` holds the rules (no page code), `factory-levels.js` the levels as text maps, `factory.js` and `factory.html` the page, and `ui.js` what both modes share. Levels are plain data so that stage 2 can pack one into a link. The rules take a list of players already, for stages 3 and 4.
