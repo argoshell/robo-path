@@ -16,8 +16,10 @@ Each card is one beat. In every beat, in this order:
 1. Players play their card, one after another.
 2. The other robots play the next card of their loop.
 3. Belts carry everything on them one tile.
-4. Lasers fire. A robot ending the beat in a beam loses a heart. Passing through during a move is safe.
+4. Anyone still standing in a laser beam loses a heart.
 
+- **Lasers** are always on. A player touching a beam at any moment loses a heart, at most one per card. A robot that drives into a beam bounces back to the tile it came from and loses the rest of that card, so a beam is a barrier: tilt it away with a mirror or block it with a box.
+- **Light is power:** a lit target opens doors. More powered machines could follow.
 - **Traps and water** (and the edge of the board) cost a heart, send the robot to its last checkpoint and end its round. No hearts left means starting the mission over.
 - **Checkpoints** are numbered and must be touched in order. The last one touched is where the robot comes back.
 - **Pushing:** a robot shoves whatever is ahead, and that can shove the next thing. Something solid behind stops them all.

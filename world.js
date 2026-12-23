@@ -176,7 +176,20 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
   const frames = [];
   const frame = (kind) => { if (record) frames.push({ kind, state: structuredClone(s) }); };
 
-  // After anything moves: pick things up, update lasers, show it, then deal with falls.
+  // Lasers are always on. Being in a beam costs a heart, at most one per card.
+  const burned = new Set();
+  const inBeam = (p) => p.out !== 'fell' && !p.sunk && refreshLasers(board, s).has(p);
+  const burn = () => {
+    const hit = s.players.filter((p) => inBeam(p) && !burned.has(p));
+    if (!hit.length) return;
+    hit.forEach((p) => { burned.add(p); p.hearts--; });
+    if (hit.some((p) => p.hearts <= 0)) s.end = 'lost';
+    s.zapped = hit.map((p) => s.players.indexOf(p));
+    frame('zap');
+    delete s.zapped;
+  };
+
+  // After anything moves: pick things up, update lasers, show it, then deal with beams and falls.
   const settle = (kind) => {
     for (const p of s.players) {
       const t = tileAt(board, p.x, p.y);
@@ -187,6 +200,7 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
     fallen.forEach((e) => { e.sunk = true; });
     refreshLasers(board, s);
     frame(fallen.length ? 'fall' : kind);
+    burn();
     if (!fallen.length) return;
     for (const e of fallen) {
       const isPlayer = s.players.includes(e);
@@ -222,9 +236,17 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
       settle('turn');
     } else {
       for (let k = 0; k < card.move && !p.out; k++) {
+        const from = { x: p.x, y: p.y };
         const r = drive(board, s, p);
         settle(r);
-        if (r !== 'moved') break;
+        if (r !== 'moved' || s.end) break;
+        if (inBeam(p)) {
+          // A beam is a barrier: bounce back out of it and lose the rest of the card.
+          Object.assign(p, from);
+          refreshLasers(board, s);
+          frame('bounce');
+          break;
+        }
       }
     }
   }
@@ -271,15 +293,8 @@ export function beat(board, before, cards, { record = true, first = 0 } = {}) {
   }
   if (s.end) return { state: s, frames };
 
-  // 4. Lasers fire
-  const hit = [...refreshLasers(board, s)].filter((p) => p.out !== 'fell');
-  if (hit.length) {
-    hit.forEach((p) => { p.hearts--; });
-    if (hit.some((p) => p.hearts <= 0)) s.end = 'lost';
-    s.zapped = hit.map((p) => s.players.indexOf(p));
-    frame('zap');
-    delete s.zapped;
-  }
+  // 4. Anyone still standing in a beam is hurt by it
+  burn();
   return { state: s, frames };
 }
 

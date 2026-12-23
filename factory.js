@@ -11,7 +11,7 @@ const TIMES = { fall: 850, return: 400, zap: 650 };   // the rest take STEP_MS
 const STEP_MS = 400;
 const NOTES = {
   moved: [520], turn: [420], wait: [380], bump: [620, 700], blocked: [200], pickup: [660, 880],
-  other: [340], belt: [260], fall: [300, 220, 150], return: [440], zap: [900, 180],
+  other: [340], belt: [260], fall: [300, 220, 150], return: [440], zap: [900, 180], bounce: [240],
 };
 const OTHERS = [
   { name: 'Purple robot', body: '#6a55d9', plate: '#46369c' },

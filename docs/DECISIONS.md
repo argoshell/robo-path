@@ -11,7 +11,7 @@
 ### Advanced mode interview (2026-12-23; plan and progress in [PLAN.md](PLAN.md))
 
 1. Turns: **the level decides** how many cards go in a round, from 1 up to a full program. The board (belts, lasers, other robots) moves after each card.
-2. Damage: **hearts and checkpoints**. 3 hearts; a laser costs one; a death trap costs one and sends the robot back to its last checkpoint; the mission restarts when the hearts run out.
+2. Damage: **hearts and checkpoints**. 3 hearts; a laser costs one (since 2026-12-23 it also bounces the robot back, see below); a death trap costs one and sends the robot back to its last checkpoint; the mission restarts when the hearts run out.
 3. Mirrors: **turn by bump side, shown by arrows**. Solid. Each bump turns the mirror one eighth of a circle through / | \ and —. A small arrow on each side shows the direction: left and right sides clockwise, top and bottom anticlockwise, the same on every mirror.
 4. Other robots: **visible looping program**. Each repeats its own short list of cards; players can tap a robot to read it, and level makers build it from the same cards.
 5. Collisions: **push**. The moving robot shoves the other one along a tile, even onto a belt or into a trap; if a wall is behind it, both stop.
@@ -20,10 +20,12 @@
 8. Playing across devices: **room code with Firebase**. No sign-in or names, only robot colors; players can drop out and rejoin. Needs a Firebase project that Jason owns. This will change the "no outside requests" promise for online games, so the README must say so.
 9. Multiplayer goal: **the level decides**, marked race, team or both. Same rules underneath.
 10. Editor sharing: the whole level is packed into the link, and the maker must **beat it first** before the share button unlocks.
-11. Move order, for each card: **players in turn, then the other robots, then belts, then lasers fire**. The first player changes every round, and the order is shown on screen.
+11. Move order, for each card: **players in turn, then the other robots, then belts, ~~then lasers fire~~** (lasers are now always on). The first player changes every round, and the order is shown on screen.
 12. Tutorials: **two levels per component** (a tiny board to see it work, then a small puzzle that needs it), about 12 in all, then a few full missions. All open from the start.
 
 13. Build order: **tutorials, then missions and editor, then one device, then room codes**. Each stage goes live when it works.
+
+- 2026-12-23: "I prefer to keep lasers constantly on and requiring mirrors to tilt them to get around if they are in the way. They can also be a power source that does things like open a door way." Built: beams are barriers at all times; two tutorials replaced to match.
 
 - 2026-12-23: belts should be seen moving, and a banner should offer users the latest version. Both built.
 
@@ -32,7 +34,7 @@
 Robot Factory (stage 1):
 
 - Named "Robot Factory", on its own page (`factory.html`), linked from the starter paths.
-- Lasers fire only after a card is finished, so dashing through a beam is safe. They hurt players, not other robots, and any robot or box blocks a beam.
+- Driving into a beam bounces the robot back to the tile it came from, besides costing a heart; otherwise a player could spend hearts to run through. Lasers hurt players, not other robots, and any robot or box blocks a beam.
 - After a fall, the rest of that round's cards are lost. Boxes and other robots that fall in come back where they began.
 - A push can move several things in a row. Only a robot driving into a mirror turns it, once per card.
 - All doors open together while every laser target on the level is lit.

@@ -97,11 +97,30 @@ test('a box that falls in comes back where it began, or beside it if that is tak
   assert.deepEqual(pos(play({ map: ['SB*', '...'] }, 'F1').boxes[0]), [1, 1]);
 });
 
-test('lasers hurt only a robot that ends a card in the beam', () => {
-  const map = ['#d##', 'S...', '####'];
-  assert.equal(play({ map }, 'F2').players[0].hearts, 3);
-  assert.equal(play({ map }, 'F1').players[0].hearts, 2);
-  assert.equal(play({ map }, 'F1 W').players[0].hearts, 1);
+test('a beam is a barrier: it costs a heart and bounces the robot back', () => {
+  const map = ['##d#', 'S...', '####'];
+  for (const program of ['F2', 'F3', 'F1 F1']) {
+    const p = play({ map }, program).players[0];
+    assert.deepEqual([p.x, p.hearts], [1, 2], program);
+  }
+  assert.equal(play({ map }, 'F3 F3').players[0].hearts, 1);
+  assert.equal(play({ map }, 'F3 F3 F3').end, 'lost');
+});
+
+test('standing in a beam costs a heart per card, and leaving it does not', () => {
+  const map = ['d..', 'S..'];
+  assert.equal(play({ map }, 'W W').players[0].hearts, 1);
+  assert.equal(play({ map }, 'X').players[0].hearts, 2);
+  assert.equal(play({ map }, 'F1').players[0].hearts, 3);
+});
+
+test('being pushed through a beam hurts', () => {
+  const s = play({ map: ['##d##', '.S...', '#####'], robots: [{ x: 0, y: 1, facing: 'E', program: ['F2'] }] }, 'W');
+  assert.deepEqual([s.players[0].x, s.players[0].hearts], [3, 2]);
+});
+
+test('a box blocks a beam', () => {
+  assert.equal(play({ map: ['##d##', 'SB...', '.....'] }, 'F1 R F1 L F3').players[0].x, 4);
 });
 
 test('mirrors turn by the side that is bumped, once per card', () => {
@@ -149,7 +168,6 @@ test('Wait lets the board carry on, Stop off the flag ends the round', () => {
   assert.deepEqual(pos(play({ map: ['S>>>.'] }, 'F1 W').players[0]), [3, 0]);
   const p = play({ map: ['S...G'] }, 'F1 X F1').players[0];
   assert.deepEqual([p.x, p.out], [1, 'stopped']);
-  assert.equal(play({ map: ['#d#', 'S..'] }, 'F1 X').players[0].hearts, 1);   // lasers still hurt
 });
 
 test('Stop wins only on the flag with everything done', () => {
