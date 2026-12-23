@@ -39,6 +39,8 @@
 
 - 2026-12-23: "The missions should remain as single player. For multi-player we want more wide open levels designed to be more of a toss up. Also, in multi player mode allow randomized commands to be generated similar to the deck for robot rally, but with pause always being an option." Built: `arena.html` with six open boards, and dealt cards. Missions are for one player again.
 
+- 2026-12-23: in level 24 (Round and round) the other robot goes faster and the opposite way, to make it harder. Built: two tiles per card, right to left; the shortest answer went from 7 cards to 9.
+
 ## Chosen while building, not yet reviewed
 
 Arena and portals:

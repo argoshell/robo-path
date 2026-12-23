@@ -135,9 +135,9 @@ export const FACTORY = [
   },
   {
     name: 'Round and round', part: 'Portals', facing: 'S', round: 5,
-    tip: 'The purple robot goes in one portal and out of the other, for ever. Hop in when there is a gap!',
+    tip: 'The purple robot races round through the portals, two tiles at a time, and it is coming the other way! Watch for a gap.',
     map: ['#S#####', 'P.....O', '#####G#'],
-    robots: [{ x: 3, y: 1, facing: 'E', program: ['F1'] }],
+    robots: [{ x: 1, y: 1, facing: 'W', program: ['F2'] }],
   },
 
   // Missions: bigger boards that combine the machines
