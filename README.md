@@ -4,16 +4,17 @@ A robot programming game for children, played in the browser. Pick cards (Move 1
 
 **Play:** https://argoshell.github.io/robo-path/
 
-There are four parts, each on its own page:
+There are five parts, each on its own page:
 
 - **Paths:** 12 starter puzzles, planned in one go.
-- **Robot Factory:** played in rounds of a few cards, with belts, traps, boxes, lasers, mirrors, doors, bridges and other robots. It has 18 tutorials, two for each machine.
-- **Missions:** 6 bigger factory boards that mix the machines, for one player or for 2 to 4 sharing a screen, as a race or a team. Levels shared by link can be played together too. Playing across devices is planned in [docs/PLAN.md](docs/PLAN.md).
+- **Robot Factory:** played in rounds of a few cards, with belts, traps, boxes, lasers, mirrors, doors, bridges, other robots and portals. It has 24 tutorials in three sections: two for each machine, and six for portals.
+- **Missions:** 6 bigger factory boards that mix the machines, for one player.
+- **Arena:** 6 open boards for 2 to 4 players sharing a screen, as a race or a team. Each round everyone is dealt random cards, or you can switch to choosing any cards. Levels shared by link can be played this way too. Playing across devices is planned in [docs/PLAN.md](docs/PLAN.md).
 - **Level editor:** paint your own factory, test it, and share it with a link. You must beat your level before you can share it.
 
 All levels are open from the start. Finished levels, levels made in the editor and the sound setting are saved in the player's own browser. A shared level travels inside its link and is not stored anywhere else; the game collects nothing and loads nothing from other sites.
 
-Keyboard: up arrow = Move 1, left / right = turn, down = turn around, W = Wait (Factory and Missions), S = Stop, Backspace = take out a card.
+Keyboard: up arrow = Move 1, left / right = turn, down = turn around, W = Wait (not in Paths), S = Stop, Backspace = take out a card.
 
 ## Working on it
 
@@ -23,7 +24,8 @@ Plain HTML, CSS and JavaScript with no build step.
 | --- | --- |
 | `levels.js`, `factory-levels.js` | The levels, drawn as text maps. Edit these to add or change one. |
 | `engine.js`, `world.js` | The rules for Paths and for the Factory. No page code. |
-| `index.html` + `app.js`, `factory.html` + `factory.js`, `missions.html` + `factory.js`, `editor.html` + `editor.js` | The four pages. Factory and Missions share their code. |
+| `index.html` + `app.js`, `factory.html` + `factory.js`, `missions.html` + `factory.js`, `arena.html` + `factory.js`, `editor.html` + `editor.js` | The five pages. Factory, Missions and Arena share their code. |
+| `deck.js` | The mix of cards in the Arena, and dealing them. |
 | `level.js` | Checks a level, and packs it into a link and back. |
 | `draw.js` | Draws the Factory board, for the game and the editor. |
 | `ui.js`, `style.css` | What the pages share. |

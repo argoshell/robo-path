@@ -141,7 +141,6 @@ export const FACTORY = [
   },
 
   // Missions: bigger boards that combine the machines
-  // play says how several players may play: 'race', 'team' or, if left out, both. Boxes are shared, so those levels are for teams.
   {
     name: 'Battery run', part: 'Mission', facing: 'E', round: 5,
     tip: 'Three batteries are scattered around the factory. Collect them all and bring them to the flag.',
@@ -159,7 +158,7 @@ export const FACTORY = [
     ],
   },
   {
-    name: 'Post office', part: 'Mission', play: 'team', facing: 'E', round: 5,
+    name: 'Post office', part: 'Mission', facing: 'E', round: 5,
     tip: 'Two parcels to deliver! The belts can carry a box for you, but watch where they let go of it.',
     map: [
       'S..#......',
@@ -211,7 +210,7 @@ export const FACTORY = [
     ],
   },
   {
-    name: 'Night shift', part: 'Mission', play: 'team', facing: 'E', round: 5,
+    name: 'Night shift', part: 'Mission', facing: 'E', round: 5,
     tip: 'The factory is asleep. Switch on the light to wake the robot and start the belts, then fetch the battery.',
     map: [
       '###d######',
@@ -228,7 +227,7 @@ export const FACTORY = [
     robots: [{ x: 4, y: 5, facing: 'E', program: ['F1', 'W'], powered: true }],
   },
   {
-    name: 'The whole works', part: 'Mission', play: 'team', facing: 'E', round: 5,
+    name: 'The whole works', part: 'Mission', facing: 'E', round: 5,
     tip: 'Everything at once! Take it one job at a time: checkpoint, box, light, battery, flag.',
     map: [
       'S..#d#....',
@@ -243,5 +242,38 @@ export const FACTORY = [
       'G..<<<...*',
     ],
     robots: [{ x: 9, y: 5, facing: 'W', program: ['F3', 'F3', 'F2', 'U'] }],
+  },
+
+  // Arena: open boards for 2 to 4 players. Each S is a start, used in reading order; faces says which way each one looks.
+  {
+    name: 'Dash to the middle', part: 'Arena', facing: 'E', faces: 'ESNW', round: 5,
+    tip: 'Everyone wants that flag. Bump the others out of your way!',
+    map: ['S.......S', '.........', '..#.*.#..', '.........', '..*.G.*..', '.........', '..#.*.#..', '.........', 'S.......S'],
+  },
+  {
+    name: 'Merry-go-round', part: 'Arena', facing: 'E', faces: 'ESNW', round: 5,
+    tip: 'The belts go round and round. Can you hop off in the middle?',
+    map: ['S.......S', '.........', '..>>>>v..', '..^...v..', '..^.G.v..', '..^...v..', '..^<<<<..', '.........', 'S.......S'],
+  },
+  {
+    name: 'Cross the river', part: 'Arena', facing: 'E', faces: 'EEEE', round: 5,
+    tip: 'Two crossings and a portal. Which way is quickest, and who will get a push into the water?',
+    map: ['....~~....', 'S...~~....', '..........', 'S...~~....', '...O~~P..G', 'S...~~....', '..........', 'S...~~....', '....~~....'],
+  },
+  {
+    name: 'Rush hour races', part: 'Arena', facing: 'E', faces: 'EEEE', round: 5,
+    tip: 'Cross two busy belts, then slip past the guard in front of the flag.',
+    map: ['...v......', 'S..v..^...', '...v..^...', 'S..v..^...', '...v..^..G', 'S..v..^...', '...v..^...', 'S..v..^...', '......^...'],
+    robots: [{ x: 8, y: 2, facing: 'S', program: ['F2', 'F2', 'U'] }],
+  },
+  {
+    name: 'Laser tag', part: 'Arena', facing: 'E', faces: 'ESNW', round: 5,
+    tip: 'Bump a mirror to swing its beam at someone else. Just do not stand in the way yourself!',
+    map: ['S...d...S', '.........', '....-....', '.........', 'r.|.G.|.l', '.........', '....-....', '.........', 'S...u...S'],
+  },
+  {
+    name: 'Grand prix', part: 'Arena', facing: 'N', faces: 'NNNN', round: 5,
+    tip: 'One lap round the lake: touch 1, 2 and 3 in order, then stop on the flag.',
+    map: ['..........', '.1......2.', '...~~~~...', '...~~~~...', 'SSS~~~~...', '.S.~~~~...', '...~~~~...', '.G......3.', '..........'],
   },
 ];

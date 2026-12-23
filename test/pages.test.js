@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const PAGES = { 'index.html': 'Paths', 'factory.html': 'Factory', 'missions.html': 'Missions', 'editor.html': 'Editor' };
+const PAGES = { 'index.html': 'Paths', 'factory.html': 'Factory', 'missions.html': 'Missions', 'arena.html': 'Arena', 'editor.html': 'Editor' };
 const menu = (html) => html.match(/<nav class="menu"[\s\S]*?<\/nav>/)[0].replace(/\r/g, '');
 
 test('every page has the same menu, marking the page itself', () => {

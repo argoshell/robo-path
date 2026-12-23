@@ -12,7 +12,7 @@ const play = (level, program) => {
 };
 const pos = (e) => [e.x, e.y];
 
-FACTORY.filter((l) => l.part !== 'Mission').forEach((level, i) => {
+FACTORY.filter((l) => l.part !== 'Mission' && l.part !== 'Arena').forEach((level, i) => {
   test(`factory ${i + 1} (${level.name}) can be finished unhurt`, () => {
     const program = solve(level);
     assert.ok(program, 'no solution');

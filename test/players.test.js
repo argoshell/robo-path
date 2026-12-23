@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FACTORY } from '../factory-levels.js';
+import { solve } from '../tools/solver.mjs';
+import { deal, HAND } from '../deck.js';
 import { load, beat, newRound, todo } from '../world.js';
 
 // Each program is one player's cards. Later players start on the free tiles nearest the start.
@@ -12,8 +14,38 @@ function play(level, mode, programs, first = 0) {
   return { board, s, at: s.players.map((p) => [p.x, p.y]) };
 }
 
-test('every mission and shared-size board has safe, separate starts for four', () => {
-  for (const level of FACTORY.filter((l) => l.part === 'Mission')) {
+const ARENA = FACTORY.filter((l) => l.part === 'Arena');
+
+test('arena boards are a fair race: every start is about as far from the flag', () => {
+  for (const level of ARENA) {
+    const spots = level.map.flatMap((row, y) => [...row].flatMap((c, x) => (c === 'S' ? [{ x, y }] : [])));
+    const cards = spots.map((spot, i) => {
+      const map = level.map.map((row, y) => [...row].map((c, x) => (c === 'S' && (x !== spot.x || y !== spot.y) ? '.' : c)).join(''));
+      const answer = solve({ ...level, map, faces: undefined, facing: level.faces[i] });
+      assert.ok(answer, `${level.name}, start ${i + 1}`);
+      return answer.length;
+    });
+    console.log(`Arena, ${level.name}: ${cards.join(' ')} cards`);
+    assert.ok(Math.max(...cards) - Math.min(...cards) <= 2, `${level.name}: ${cards}`);
+  }
+});
+
+test('hands are random, sorted, always allow a move, and come from one deck', () => {
+  let n = 7;
+  const random = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  const seen = new Set();
+  for (let i = 0; i < 500; i++) {
+    const hands = deal(4, random);
+    assert.deepEqual(hands.map((h) => h.length), [HAND, HAND, HAND, HAND]);
+    assert.ok(hands.every((h) => h.some((c) => c[0] === 'F') && h.every((c) => 'F1 F2 F3 L R U'.split(' ').includes(c))));
+    assert.ok(hands.flat().filter((c) => c === 'F3').length <= 6);
+    seen.add(hands[0].join());
+  }
+  assert.ok(seen.size > 200);
+});
+
+test('every arena has safe, separate starts for four', () => {
+  for (const level of ARENA) {
     const { board, state } = load(level, 4, 'race');
     assert.equal(state.players.length, 4, level.name);
     assert.equal(new Set(state.players.map((p) => `${p.x},${p.y}`)).size, 4);

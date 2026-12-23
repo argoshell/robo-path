@@ -21,10 +21,10 @@ export function load(level, playerCount = 1, mode = 'team') {
     tiles: new Map(), checkpoints: 0, batteries: 0, spots: [], emitters: [], sensors: [], portals: {},
   };
   const state = { mode: playerCount > 1 ? mode : 'solo', players: [], npcs: [], boxes: [], mirrors: [], bridges: [], open: false, beams: [], lit: [], end: null };
-  let start;
+  const starts = [];
   level.map.forEach((row, y) => [...row].forEach((c, x) => {
     let tile = c;
-    if (c === 'S') { start = { x, y }; tile = '.'; }
+    if (c === 'S') { starts.push({ x, y, angle: DIRS.indexOf(level.faces?.[starts.length] ?? level.facing) }); tile = '.'; }
     if (c === 'B') { state.boxes.push({ x, y, home: { x, y }, jumps: 0 }); tile = '.'; }
     if (MIRRORS.includes(c)) { state.mirrors.push({ x, y, turn: MIRRORS.indexOf(c) }); tile = 'm'; }
     if (c === '=') state.bridges.push({ x, y, up: false });
@@ -36,9 +36,9 @@ export function load(level, playerCount = 1, mode = 'team') {
     if (c >= '1' && c <= '9') board.checkpoints++;
     board.tiles.set(key(x, y), tile);
   }));
-  const angle = DIRS.indexOf(level.facing);
+  const [start] = starts;
   const player = (spot) => {
-    const home = { x: spot.x, y: spot.y, angle };
+    const home = { x: spot.x, y: spot.y, angle: spot.angle ?? start.angle };
     return { ...home, home, hearts: HEARTS, save: home, got: [], next: 1, out: false, jumps: 0 };
   };
   state.npcs = (level.robots ?? []).map((r) => {
@@ -47,8 +47,9 @@ export function load(level, playerCount = 1, mode = 'team') {
   });
   if (start) {
     state.players.push(player(start));
-    for (const spot of startSpots(board, state, start)) {
+    for (const spot of [...starts.slice(1), ...startSpots(board, state, start)]) {
       if (state.players.length >= playerCount) break;
+      if (thingAt(state, spot.x, spot.y)) continue;
       state.players.push(player(spot));
       if (refreshLasers(board, state).size) state.players.pop();   // never start in a beam
     }

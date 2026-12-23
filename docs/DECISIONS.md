@@ -35,17 +35,28 @@
 
 - 2026-12-23: list the Factory as Part 1 and Part 2, so there is no scrolling on a phone. Built: 1 to 10 (belts to mirrors) and 11 to 18 (robots and light-powered machines), with numbers that shrink to fit. The split point was chosen while building, to keep each machine's two levels together.
 
+- 2026-12-23: portals as their own section: orange and blue, landing on one hops to the other, with a fun animation and sound. Boxes and lasers go through too (he wrote "blocks and lasers can also go through lasers"; read as "through portals"). Built as a third section of the Factory page with six tutorials, and as two tiles in the editor.
+
+- 2026-12-23: "The missions should remain as single player. For multi-player we want more wide open levels designed to be more of a toss up. Also, in multi player mode allow randomized commands to be generated similar to the deck for robot rally, but with pause always being an option." Built: `arena.html` with six open boards, and dealt cards. Missions are for one player again.
+
 ## Chosen while building, not yet reviewed
+
+Arena and portals:
+
+- "Pause" is the Wait card. Stop is always available as well, since without it nobody could finish.
+- Dealt cards are on by default, with a switch to "Any cards". 8 cards are dealt for 5 spaces, fresh every round; hearts lost do not mean fewer cards. A hand always has at least one move.
+- Arena boards have four starts. A test checks that the shortest answers from them differ by at most 2 cards.
+- The other robots and the players keep their direction through a portal. A level can have only one pair.
 
 Several players on one device (stage 3, asked for 2026-12-23):
 
-- On Missions and on levels opened from a link. Tutorials and a maker's own test stay for one player.
+- In the Arena and on levels opened from a link. Tutorials, missions and a maker's own test are for one player.
 - 2 to 4 players: Red, Blue, Yellow and Green, numbered on the robot so color is not the only sign. The other robots no longer use green; that one is now black.
 - Cards are chosen in turn on the shared screen. A player's cards disappear when the next player starts, but nothing stops others from looking. In a team, a player who is ready can be tapped to change their cards; in a race they cannot.
 - In a race, no hearts means starting over alone, so nobody is knocked out. In a team, everyone starts over.
-- Boxes belong to everybody, so built-in missions with boxes (2, 5 and 6) are for teams only. The rest can be either.
+- Boxes belong to everybody, whether racing or in a team.
 - Level makers choose race, team or both; "both" is the default and applies to links made before this existed.
-- Finishing a mission together ticks it off, including for whoever loses the race.
+- Arena boards are never ticked off as finished.
 
 Missions and level editor (stage 2):
 

@@ -1,8 +1,9 @@
-// Runs both factory.html (the tutorials) and missions.html.
+// Runs factory.html (the tutorials), missions.html and arena.html (for several players).
 import { FACTORY } from './factory-levels.js';
 import { CARDS } from './engine.js';
 import { load, beat, newRound, todo, onFlag, HEARTS } from './world.js';
 import { drawBoard, show as showBoardState, other, playerArt, PLAYERS } from './draw.js';
+import { deal, ALWAYS } from './deck.js';
 import { decode } from './level.js';
 import {
   $, wait, store, beep, whoosh, soundButton, icon, cardClass, programHtml, cardButtons, levelButtons, showBoard, KEYS,
@@ -19,18 +20,22 @@ const NOTES = {
 // Finished levels are kept by name. The first versions kept numbers, for the first 12 levels.
 const finished = new Set(store.get('factory-solved', []).map((n) => (typeof n === 'number' ? FACTORY[n]?.name : n)));
 const MISSIONS = document.body.dataset.levels === 'missions';
-const LEVELS = FACTORY.filter((l) => (l.part === 'Mission') === MISSIONS);
-const PLACE = MISSIONS ? 'mission-level' : 'factory-level';   // where the last level played is kept
+const ARENA = document.body.dataset.levels === 'arena';
+const kindOf = (l) => ({ Mission: 'missions', Arena: 'arena' }[l.part]);
+const LEVELS = FACTORY.filter((l) => kindOf(l) === document.body.dataset.levels);
+const PLACE = MISSIONS ? 'mission-level' : ARENA ? 'arena-level' : 'factory-level';   // where the last level played is kept
 const solvedNumbers = () => new Set(LEVELS.flatMap((l, i) => (finished.has(l.name) ? [i] : [])));
 // The tutorials are listed in parts, so that each fits across a phone. These start parts 2 and 3.
-const PART_STARTS = MISSIONS ? [] : ['Robots', 'Portals'].map((name) => LEVELS.findIndex((l) => l.part === name));
+const PART_STARTS = MISSIONS || ARENA ? [] : ['Robots', 'Portals'].map((name) => LEVELS.findIndex((l) => l.part === name));
 const partOf = (i) => PART_STARTS.filter((start) => i >= start).length;
 let part = 0;              // the part being listed
 let index = 0;             // place in LEVELS, or -1 for a level from a link or from the editor
 let custom = null;         // { kind: 'shared' | 'test', code }
 let level, board, state;
-let count = Math.min(4, Math.max(1, Number(store.get('players', 1)) || 1));   // players wanted
+let count = Math.min(4, Math.max(ARENA ? 2 : 1, Number(store.get('players', 1)) || 1));   // players wanted
 let mode = store.get('mode', 'race') === 'team' ? 'team' : 'race';            // the way they like to play together
+let dealt = store.get('dealt', true) !== false;   // random cards each round, or any cards you like
+let hands = [];            // the cards dealt to each player this round
 let programs = [[]];       // one list of cards per player
 let who = 0;               // the player choosing cards now
 let first = 0;             // who goes first this round
@@ -136,10 +141,10 @@ function render() {
   const busy = phase === 'running';
   const next = order().find((i) => i !== who && !ready.has(i));
   $('program').innerHTML = many() && mark >= 0 ? nowPlaying() : programHtml({ cards: program, cursor, slots: level.round, busy, mark, markClass: 'now' });
-  $('cards').querySelectorAll('button').forEach((b) => { b.disabled = phase !== 'edit' || full; });
+  showCards(phase !== 'edit' || full);
   $('clear').disabled = phase !== 'edit' || !program.length;
   $('go').textContent = {
-    edit: many() && next !== undefined ? `Next: ${PLAYERS[next].name}` : 'Go!', running: 'Playing...', lost: 'Try again', won: custom ? { shared: 'Play again', test: 'Back to the editor' }[custom.kind]
+    edit: many() && next !== undefined ? `Next: ${PLAYERS[next].name}` : 'Go!', running: 'Playing...', lost: 'Try again', won: ARENA ? 'Play again' : custom ? { shared: 'Play again', test: 'Back to the editor' }[custom.kind]
       : index < LEVELS.length - 1 ? (MISSIONS ? 'Next mission' : 'Next level') : MISSIONS ? 'Back to the first mission' : 'Go to the missions',
   }[phase];
   $('go').disabled = busy || (phase === 'edit' && !program.length);
@@ -154,8 +159,8 @@ function render() {
 }
 
 /* ---------- several players on this device ---------- */
-// Missions and shared levels can be played together. Tutorials, and levels being tested by their maker, are for one.
-const canShare = () => (custom ? custom.kind === 'shared' : MISSIONS);
+// The arena and shared levels are for several players. Tutorials, missions, and levels being tested by their maker, are for one.
+const canShare = () => (custom ? custom.kind === 'shared' : ARENA);
 const modeHere = () => (['race', 'team'].includes(level.play) ? level.play : mode);
 
 function showTogether() {
@@ -164,6 +169,9 @@ function showTogether() {
   $('players').textContent = many() ? `${state.players.length} players` : '1 player';
   $('players').setAttribute('aria-expanded', !$('together').hidden);
   $('count').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.count) === state.players.length));
+  $('count').firstElementChild.hidden = ARENA;
+  $('deal').hidden = !many();
+  $('deal').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.deal === 'yes') === dealt));
   $('mode').hidden = !many();
   $('mode').querySelectorAll('button').forEach((b) => {
     b.setAttribute('aria-pressed', b.dataset.mode === state.mode);
@@ -173,7 +181,7 @@ function showTogether() {
     solo: 'Play alone, or pick how many of you are sharing this screen.',
     race: 'Everyone does every job. The first to stop on the flag wins!',
     team: 'Share the jobs. When they are all done, any robot can stop on the flag.',
-  }[state.mode] + (canShare() && state.players.length < count ? ' There is no room for more robots here.' : '');
+  }[state.mode] + (isDealt() ? ' Each round you get 8 new cards. Wait and Stop are always there too.' : '') + (canShare() && state.players.length < count ? ' There is no room for more robots here.' : '');
 }
 
 // The next player takes over the cards.
@@ -192,6 +200,24 @@ function done() {
   else choose(next);
 }
 
+const isDealt = () => many() && dealt;
+const spare = (id) => ALWAYS.includes(id) || hands[who].filter((c) => c === id).length > programs[who].filter((c) => c === id).length;
+
+// Every kind of card, or the player's own hand with the ones already played grayed out.
+function showCards(off) {
+  const ids = isDealt() ? [...hands[who], ...ALWAYS] : level.cards ?? Object.keys(CARDS);
+  $('cards').classList.toggle('hand', isDealt());
+  $('cards').innerHTML = cardButtons(ids);
+  const used = [...programs[who]];
+  [...$('cards').children].forEach((b, i) => {
+    const at = isDealt() && !ALWAYS.includes(ids[i]) ? used.indexOf(ids[i]) : -1;
+    if (at >= 0) used.splice(at, 1);
+    b.classList.toggle('used', at >= 0);
+    b.disabled = off || at >= 0;
+  });
+}
+const newHands = () => { hands = isDealt() ? deal(state.players.length) : []; };
+
 function listLevels() {
   $('levels').innerHTML = levelButtons(LEVELS, index, solvedNumbers());
   [...$('levels').children].forEach((li, i) => { li.hidden = partOf(i) !== part; });
@@ -202,6 +228,7 @@ function restart() {
   runId++;
   ({ board, state } = load(level, canShare() ? count : 1, modeHere()));
   programs = state.players.map(() => []);
+  newHands();
   first = 0;
   ready = new Set();
   mark = -1;
@@ -243,7 +270,6 @@ function open(next, title) {
   level = next;
   shown = new Set();
   $('name').textContent = title;
-  $('cards').innerHTML = cardButtons(level.cards ?? Object.keys(CARDS));
   restart();
 }
 
@@ -278,7 +304,7 @@ function finishRound(zapped) {
   if (state.end === 'won') {
     phase = 'won';
     if (custom?.kind === 'test') store.set('beaten', [...store.get('beaten', []), custom.code].slice(-50));
-    if (!custom) {
+    if (!custom && !ARENA) {
       finished.add(level.name);
       store.set('factory-solved', [...finished]);
     }
@@ -297,6 +323,7 @@ function finishRound(zapped) {
     phase = 'edit';
     notes = state.players.map((p, i) => (many() ? `${PLAYERS[i].name}: ` : '') + roundMessage(p, zapped.has(i)));
     programs = programs.map(() => []);
+    newHands();
     ready = new Set();
     state = newRound(state);
     first = (first + 1) % state.players.length;   // the first player changes every round
@@ -325,7 +352,7 @@ function roundMessage(p, zapped) {
 
 function addCard(id) {
   const program = programs[who];
-  if (phase !== 'edit' || program.length >= level.round) return;
+  if (phase !== 'edit' || program.length >= level.round || (isDealt() && !spare(id))) return;
   program.splice(cursor, 0, id);
   cursor++;
   beep(CARDS[id].move ? 520 : 420);
@@ -350,7 +377,7 @@ function toggleOther(i) {
 $('go').addEventListener('click', () => {
   if (phase === 'edit') done();
   else if (phase === 'won' && custom?.kind === 'test') location.href = 'editor.html';
-  else if (phase === 'won' && custom) restart();
+  else if (phase === 'won' && (custom || ARENA)) restart();
   else if (phase === 'won' && !MISSIONS && index === LEVELS.length - 1) location.href = 'missions.html';
   else if (phase === 'won') loadLevel((index + 1) % LEVELS.length);
   else if (phase === 'lost') restart();
@@ -364,7 +391,12 @@ $('clear').addEventListener('click', () => {
 });
 $('cards').addEventListener('click', (e) => {
   const b = e.target.closest('[data-card]');
-  if (b) addCard(b.dataset.card);
+  if (!b) return;
+  const place = [...$('cards').children].indexOf(b);
+  addCard(b.dataset.card);
+  // The cards were redrawn: stay on this one, or go to the next that can be used.
+  const now = [...$('cards').children];
+  (now.slice(place).find((c) => !c.disabled) ?? now.find((c) => !c.disabled) ?? $('go')).focus({ preventScroll: true });
 });
 $('program').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -388,6 +420,7 @@ $('together').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.count) { count = Number(b.dataset.count); store.set('players', count); }
+  if (b.dataset.deal) { dealt = b.dataset.deal === 'yes'; store.set('dealt', dealt); }
   if (b.dataset.mode) { mode = b.dataset.mode; store.set('mode', mode); }
   restart();
 });
@@ -421,5 +454,6 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('hashchange', loadLink);
 
+if (ARENA && !store.get('arena-level', null)) $('together').hidden = false;   // show newcomers the choices
 const saved = store.get(PLACE, 0);
 if (!loadLink()) loadLevel(LEVELS[saved] ? saved : 0);

@@ -14,7 +14,8 @@ export function problems(level) {
   const found = [];
   const starts = count(level, 'S');
   const flags = count(level, 'G');
-  if (starts !== 1) found.push(starts ? 'There can be only one start.' : 'Add a start for the robot.');
+  if (!starts) found.push('Add a start for the robot.');
+  if (starts > 4) found.push('There can be at most 4 starts.');
   if (flags !== 1) found.push(flags ? 'There can be only one flag.' : 'Add a flag.');
   if (count(level, 'B') < count(level, 'x')) found.push('Add more boxes: every box place needs one.');
   const powered = [...'nesw=D'].some((c) => count(level, c)) || level.robots.some((r) => r.powered);

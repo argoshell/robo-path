@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena - Robo Path</title>
+<meta name="description" content="Robot races for 2 to 4 children sharing one screen.">
+<meta name="version" content="dev">
+<meta name="theme-color" content="#0d6a80">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="factory" data-levels="arena">
+<header>
+  <h1>Arena</h1>
+  <nav class="menu" aria-label="Pages">
+    <a href="./">Paths</a>
+    <a href="factory.html">Factory</a>
+    <a href="missions.html">Missions</a>
+    <a href="arena.html" aria-current="page">Arena</a>
+    <a href="editor.html">Editor</a>
+  </nav>
+  <button id="sound" class="plain" type="button"></button>
+</header>
+<nav class="numbered" aria-label="Choose an arena"><ol id="levels"></ol><button id="players" class="plain" type="button" aria-expanded="false" aria-controls="together" hidden></button></nav>
+<main>
+  <section class="play" aria-label="Board">
+    <div id="together" class="together" hidden>
+      <div id="count" class="menu" role="group" aria-label="Number of players">
+        <button type="button" data-count="1">1</button>
+        <button type="button" data-count="2">2</button>
+        <button type="button" data-count="3">3</button>
+        <button type="button" data-count="4">4</button>
+      </div>
+      <div id="mode" class="menu" role="group" aria-label="How to play together">
+        <button type="button" data-mode="race">Race</button>
+        <button type="button" data-mode="team">Team</button>
+      </div>
+      <div id="deal" class="menu" role="group" aria-label="Cards">
+        <button type="button" data-deal="yes">Dealt cards</button>
+        <button type="button" data-deal="no">Any cards</button>
+      </div>
+      <p id="rules"></p>
+    </div>
+    <h2 id="name"></h2>
+    <svg id="board" role="img"></svg>
+  </section>
+  <section class="panel" aria-label="Robot program">
+    <div class="row">
+      <p id="status"></p>
+      <button id="restart" class="plain dark" type="button">Start over</button>
+    </div>
+    <ol id="chips" hidden></ol>
+    <p id="say" role="status"></p>
+    <div id="others"></div>
+    <h3>My next cards</h3>
+    <ol id="program"></ol>
+    <div class="row">
+      <button id="go" type="button"></button>
+      <button id="clear" class="plain dark" type="button">Clear all</button>
+    </div>
+    <h3 id="pick">Pick a card</h3>
+    <div id="cards" role="group" aria-labelledby="pick"></div>
+  </section>
+</main>
+<noscript>The arena needs JavaScript to run.</noscript>
+<script type="module" src="factory.js"></script>
+<script type="module" src="update.js"></script>
+</body>
+</html>
