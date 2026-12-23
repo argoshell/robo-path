@@ -1,12 +1,12 @@
 # Robo Path
 
-A robot programming game for children, played in the browser. Pick cards (Move 1, Turn left and so on), press **Go**, and the robot follows them along the path to the flag. If it splashes into the water or stops short, your cards stay put, so you can fix them and try again as often as you like.
+A robot programming game for children, played in the browser. Pick cards (Move 1, Turn left and so on), press **Go**, and the robot follows them along the path. The last card must be **Stop**, played on the flag. If the robot splashes into the water or ends in the wrong place, your cards stay put, so you can fix them and try again as often as you like.
 
 **Play:** https://argoshell.github.io/robo-path/
 
 There are 12 paths. All of them are open from the start. Finished paths and the sound setting are saved in the player's own browser; the game collects nothing and loads nothing from other sites.
 
-Keyboard: up arrow = Move 1, left / right = turn, down = turn around, Backspace = take out a card.
+Keyboard: up arrow = Move 1, left / right = turn, down = turn around, S = Stop, Backspace = take out a card.
 
 ## Working on it
 

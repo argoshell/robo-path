@@ -6,6 +6,7 @@ export const CARDS = {
   L: { label: 'Turn left', turn: -1 },
   R: { label: 'Turn right', turn: 1 },
   U: { label: 'Turn around', turn: 2 },
+  X: { label: 'Stop', stop: true },
 };
 
 export const DIRS = 'NESW';
@@ -34,9 +35,14 @@ export const startState = (board) => ({ ...board.start, dir: board.dir, got: [] 
 
 // Plays one card from a state. Returns the new state and the steps to animate.
 export function playCard(board, state, card) {
-  const { turn, move } = CARDS[card];
+  const { turn, move, stop } = CARDS[card];
   const steps = [];
   let { x, y, dir, got } = state;
+  if (stop) {
+    // The only way to win: stop on the flag with every battery.
+    const won = atGoal(board, state) && got.length === board.batteries.length;
+    return { state, steps: [{ type: 'stop' }], end: won ? 'goal' : 'stopped' };
+  }
   if (turn) {
     dir = (dir + turn + 4) % 4;
     steps.push({ type: 'turn', turn });
@@ -55,15 +61,12 @@ export function playCard(board, state, card) {
       step.battery = key(x, y);
     }
     steps.push(step);
-    // Reaching the flag wins at once, even in the middle of a card.
-    if (atGoal(board, { x, y }) && got.length === board.batteries.length) {
-      return { state: { x, y, dir, got }, steps, end: 'goal' };
-    }
   }
   return { state: { x, y, dir, got }, steps };
 }
 
-// Runs a whole program. end is 'goal', 'splash' or 'short' (ran out of cards).
+// Runs a whole program. end is 'goal', 'splash', 'stopped' (Stop in
+// the wrong place) or 'short' (ran out of cards without a Stop).
 export function run(board, program) {
   let state = startState(board);
   const steps = [];

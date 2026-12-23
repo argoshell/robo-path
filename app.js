@@ -52,6 +52,7 @@ const line = 'fill="none" stroke="currentColor" stroke-width="4" stroke-linecap=
 const ICONS = {
   L: `<path ${line} d="M26 30V17a5 5 0 0 0-5-5H7M13 5l-7 7 7 7"/>`,
   R: `<path ${line} d="M10 30V17a5 5 0 0 1 5-5h14M23 5l7 7-7 7"/>`,
+  X: `<path ${line} d="M12 4h12l8 8v12l-8 8H12l-8-8V12z"/><rect x="12.5" y="12.5" width="11" height="11" rx="2" fill="currentColor"/>`,
   U: `<path ${line} d="M27 30V15a8 8 0 0 0-16 0v13M4 22l7 7 7-7"/>`,
 };
 function icon(id) {
@@ -161,7 +162,7 @@ function render() {
 
   const last = index === LEVELS.length - 1;
   $('go').textContent = {
-    edit: 'Go!', running: 'Stop', failed: 'Try again', won: last ? 'Play from the start' : 'Next path',
+    edit: 'Go!', running: 'Back to start', failed: 'Try again', won: last ? 'Play from the start' : 'Next path',
   }[phase];
   $('go').disabled = phase === 'edit' && !program.length;
 
@@ -240,6 +241,8 @@ async function play() {
       placeRobot(at.x, at.y);
       beep(step.battery ? 780 : 520);
       if (step.battery) document.querySelector(`[data-k="${step.battery}"]`).classList.add('got');
+    } else if (step.type === 'stop') {
+      beep(380);
     } else {
       const x = at.x + step.dx * 0.76;
       const y = at.y + step.dy * 0.76;
@@ -264,20 +267,26 @@ function finish({ end, card, state }) {
     $('flag').setAttribute('class', 'won');
     beep(523, 659, 784, 1047);
     say(solved.size === LEVELS.length ? 'Hooray! You finished every path. You are a real robot programmer!'
-      : 'Hooray, I made it to the flag!');
+      : 'Hooray, I stopped right on the flag!');
   } else if (end === 'splash') {
     phase = 'failed';
     mark = card;
     say(`Splash! Card ${card + 1} took me off the path. Tap it to take it out, or change a card before it.`);
   } else {
     phase = 'failed';
+    if (end === 'stopped') mark = card;
     const left = board.batteries.length - state.got.length;
-    if (left && atGoal(board, state)) {
+    const flag = atGoal(board, state);
+    if (flag && left) {
       say(`I am at the flag, but I still need ${left === 1 ? 'a battery' : `${left} batteries`}. Can you change my cards?`);
+    } else if (flag) {
+      say('I am on the flag, but nobody told me to stop! Can you put a Stop card at the end?');
+    } else if (end === 'stopped') {
+      say(`Card ${card + 1} told me to stop, but I am not on the flag. Can you change my cards?`);
     } else if (program.length < level.slots) {
-      say('I ran out of cards before I finished. Can you add some more?');
+      say('I ran out of cards before I got to the flag. Can you add some more?');
     } else {
-      say('I ran out of cards before I finished. Can you find a shorter way?');
+      say('I ran out of cards before I got to the flag. Can you find a shorter way?');
     }
     beep(330, 262);
   }
@@ -324,7 +333,7 @@ $('sound').addEventListener('click', () => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const card = { ArrowUp: 'F1', ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'U' }[e.key];
+  const card = { ArrowUp: 'F1', ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'U', s: 'X', S: 'X' }[e.key];
   if (card && level.cards.includes(card)) { e.preventDefault(); addCard(card); }
   else if (e.key === 'Backspace') { e.preventDefault(); removeCard(cursor - 1); }
 });

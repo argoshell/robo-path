@@ -41,6 +41,14 @@ test('leaving the path is a splash and names the card', () => {
   assert.equal(r.card, 1);
 });
 
+test('only a Stop card on the flag wins', () => {
+  const board = parse(LEVELS[0]);
+  assert.equal(run(board, ['F1', 'F1']).end, 'short');
+  assert.equal(run(board, ['F1', 'F1', 'F1', 'X']).end, 'splash');
+  assert.equal(run(board, ['F1', 'X', 'F1']).end, 'stopped');
+  assert.equal(run(board, ['F1', 'F1', 'X']).end, 'goal');
+});
+
 test('stopping early is short', () => {
   assert.equal(run(parse(LEVELS[0]), ['F1']).end, 'short');
   assert.equal(run(parse(LEVELS[0]), []).end, 'short');
@@ -48,8 +56,8 @@ test('stopping early is short', () => {
 
 test('the flag does not count until the battery is collected', () => {
   const board = parse(LEVELS[7]);
-  assert.equal(run(board, ['F3', 'F1']).end, 'short');
-  assert.equal(run(board, ['F2', 'L', 'F2', 'U', 'F2', 'L', 'F2']).end, 'goal');
+  assert.equal(run(board, ['F3', 'F1', 'X']).end, 'stopped');
+  assert.equal(run(board, ['F2', 'L', 'F2', 'U', 'F2', 'L', 'F2', 'X']).end, 'goal');
 });
 
 test('left, right and around turn the right way', () => {
