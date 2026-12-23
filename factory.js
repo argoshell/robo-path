@@ -5,7 +5,7 @@ import { load, beat, newRound, todo, onFlag, HEARTS } from './world.js';
 import { drawBoard, show as showBoardState, other } from './draw.js';
 import { decode } from './level.js';
 import {
-  $, wait, store, beep, soundButton, icon, cardClass, programHtml, cardButtons, levelButtons, centerLevel, showBoard, KEYS,
+  $, wait, store, beep, soundButton, icon, cardClass, programHtml, cardButtons, levelButtons, showBoard, KEYS,
 } from './ui.js';
 
 const TIMES = { fall: 850, return: 400, zap: 650 };   // the rest take STEP_MS
@@ -20,6 +20,9 @@ const MISSIONS = document.body.dataset.levels === 'missions';
 const LEVELS = FACTORY.filter((l) => (l.part === 'Mission') === MISSIONS);
 const PLACE = MISSIONS ? 'mission-level' : 'factory-level';   // where the last level played is kept
 const solvedNumbers = () => new Set(LEVELS.flatMap((l, i) => (finished.has(l.name) ? [i] : [])));
+// The tutorials are listed in two parts, so that each fits across a phone. Part 2 starts with the robots.
+const PART_2 = MISSIONS ? LEVELS.length : LEVELS.findIndex((l) => l.part === 'Robots');
+let part = 0;              // the part being listed
 let index = 0;             // place in LEVELS, or -1 for a level from a link or from the editor
 let custom = null;         // { kind: 'shared' | 'test', code }
 let level, board, state;
@@ -98,8 +101,14 @@ function render() {
       : index < LEVELS.length - 1 ? (MISSIONS ? 'Next mission' : 'Next level') : MISSIONS ? 'Back to the first mission' : 'Go to the missions',
   }[phase];
   $('go').disabled = busy || (phase === 'edit' && !program.length);
-  $('levels').innerHTML = levelButtons(LEVELS, index, solvedNumbers());
+  listLevels();
   showOthers();
+}
+
+function listLevels() {
+  $('levels').innerHTML = levelButtons(LEVELS, index, solvedNumbers());
+  [...$('levels').children].forEach((li, i) => { li.hidden = (i >= PART_2) !== (part === 1); });
+  document.querySelectorAll('[data-part]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.part) === part));
 }
 
 function restart() {
@@ -118,11 +127,11 @@ function restart() {
 
 function loadLevel(i) {
   index = i;
+  part = i >= PART_2 ? 1 : 0;
   custom = null;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   store.set(PLACE, i);
   open(LEVELS[i], `${LEVELS[i].part}: ${LEVELS[i].name}`);
-  centerLevel($('levels'), i);
 }
 
 // Links look like #level=... for a shared level and #test=... for one being tried from the editor.
@@ -272,6 +281,12 @@ $('levels').addEventListener('click', (e) => {
   if (!b) return;
   loadLevel(Number(b.dataset.level));
   $('levels').children[index].firstElementChild.focus();
+});
+$('parts')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-part]');
+  if (!b) return;
+  part = Number(b.dataset.part);
+  listLevels();
 });
 $('board').addEventListener('click', (e) => {
   const r = e.target.closest('[data-npc]');

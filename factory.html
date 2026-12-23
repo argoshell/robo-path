@@ -21,7 +21,13 @@
   </nav>
   <button id="sound" class="plain" type="button"></button>
 </header>
-<nav aria-label="Choose a level"><ol id="levels"></ol></nav>
+<nav class="parted" aria-label="Choose a level">
+  <div id="parts" class="menu" role="group" aria-label="Part">
+    <button type="button" data-part="0">Part 1</button>
+    <button type="button" data-part="1">Part 2</button>
+  </div>
+  <ol id="levels"></ol>
+</nav>
 <main>
   <section class="play" aria-label="Board">
     <h2 id="name"></h2>

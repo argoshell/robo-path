@@ -33,6 +33,8 @@
 
 - 2026-12-23: missions should be on their own page, apart from the Factory. Built: `missions.html`, and the same menu (Paths, Factory, Missions, Editor) on every page.
 
+- 2026-12-23: list the Factory as Part 1 and Part 2, so there is no scrolling on a phone. Built: 1 to 10 (belts to mirrors) and 11 to 18 (robots and light-powered machines), with numbers that shrink to fit. The split point was chosen while building, to keep each machine's two levels together.
+
 ## Chosen while building, not yet reviewed
 
 Missions and level editor (stage 2):
