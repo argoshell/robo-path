@@ -93,9 +93,9 @@ export function programHtml({ cards, cursor, slots, busy, mark = -1, markClass =
 export const cardButtons = (ids) => ids.map((id) =>
   `<button type="button" class="${cardClass(id)}" data-card="${id}">${icon(id)}${CARDS[id].label}</button>`).join('');
 
-export const levelButtons = (levels, index, solved) => levels.map((l, i) =>
+export const levelButtons = (levels, index, solved, label = (i) => i + 1) => levels.map((l, i) =>
   `<li><button type="button" data-level="${i}" class="${solved.has(i) ? 'done' : ''}" ${i === index ? 'aria-current="true"' : ''}
-    aria-label="${i + 1}, ${l.name}${solved.has(i) ? ', finished' : ''}">${i + 1}</button></li>`).join('');
+    aria-label="${label(i)}, ${l.name}${solved.has(i) ? ', finished' : ''}">${label(i)}</button></li>`).join('');
 
 // The level numbers are one sideways-scrolling row on phones: bring the current one into view.
 export function centerLevel(row, i) {

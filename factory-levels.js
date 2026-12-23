@@ -2,12 +2,13 @@
 //   .  floor      ~  water     *  trap       #  wall
 //   > < ^ v  belts             u r d l  laser firing up, right, down, left
 //   - \ | /  mirrors           T  laser target    D  door (open while every target is lit)
+//   =  bridge   n e s w  belts going up, right, down, left (these two work only while every target is lit)
 //   S  start      G  flag      1-9  checkpoints   b  battery
 //   B  box        x  a place for a box
 // facing: the way the robot points at the start (N, E, S, W)
 // round:  how many cards are played in one round
 // cards:  which cards the player may use (all of them if left out)
-// robots: the other robots, each repeating its own program
+// robots: the other robots, each repeating its own program (powered: true sleeps until every target is lit)
 const SMALL = ['F1', 'L', 'R', 'U', 'W', 'X'];
 
 export const FACTORY = [
@@ -72,5 +73,141 @@ export const FACTORY = [
     tip: 'The other robot keeps bumping the mirror, so the door only opens now and then. Read its cards and be ready!',
     map: ['###.#####', 'r..-#S...', '###.#....', '###T###D#', '#######G#'],
     robots: [{ x: 3, y: 0, facing: 'S', program: ['F1', 'W'] }],
+  },
+  {
+    name: 'Bridge of light', part: 'Bridges', facing: 'E', round: 5,
+    tip: 'Light can hold up a bridge! It is only there while the target is lit. Tilt the mirror, then walk across.',
+    map: ['##d####', 'S.-.T##', '...~~..', '...==.G'],
+  },
+  {
+    name: 'Two lights', part: 'Bridges', facing: 'E', round: 5,
+    tip: 'With two targets, both must be lit at the same time. Fetch the battery and bring it to the flag.',
+    map: ['##d##d###', 'S.-T.-T##', '......~~~', '......==b', 'G.....~~~'],
+  },
+  {
+    name: 'Wrong way belt', part: 'Power belts', facing: 'E', round: 5, cards: SMALL,
+    tip: 'A belt with a lamp runs only while the target is lit. This one keeps carrying me back. Can you switch it off?',
+    map: ['##d###', 'S.\\.T#', '..####', '..wwwG'],
+  },
+  {
+    name: 'Box express', part: 'Power belts', facing: 'E', round: 5,
+    tip: 'I cannot pass the laser, but a box can. Switch the belt on and let it carry the box to its place.',
+    map: ['##d#####', 'S.-.Td##', '..###.##', '.Beeeex#', 'G.######'],
+  },
+  {
+    name: 'Wake up!', part: 'Sleepy robots', facing: 'E', round: 5,
+    tip: 'That robot is asleep. Light wakes it up, and it starts playing its cards. Let it do the pushing for you!',
+    map: ['##d#####', 'S.-.T###', '..######', 'G.######', '###.B.x#'],
+    robots: [{ x: 3, y: 4, facing: 'E', program: ['F1'], powered: true }],
+  },
+  {
+    name: 'Out of my way', part: 'Sleepy robots', facing: 'E', round: 5,
+    tip: 'A sleeping robot is in the way, and there is a wall behind it. Look at its cards. What will it do when it wakes up?',
+    map: ['##d####', 'S.-.T##', '..##G##', '...#.##', '.....##', '####.##', '####.##'],
+    robots: [{ x: 4, y: 4, facing: 'S', program: ['F1', 'W'], powered: true }],
+  },
+
+  // Missions: bigger boards that combine the machines
+  {
+    name: 'Battery run', part: 'Mission', facing: 'E', round: 5,
+    tip: 'Three batteries are scattered around the factory. Collect them all and bring them to the flag.',
+    map: [
+      'S...#....b',
+      '.##.#.##..',
+      '.#b...*.#.',
+      '.####.>>>v',
+      '......^*.v',
+      '.*###.^<<<',
+      '.~~~#...#.',
+      '.~~~##.##.',
+      '....#..*..',
+      'b.*...#..G',
+    ],
+  },
+  {
+    name: 'Post office', part: 'Mission', facing: 'E', round: 5,
+    tip: 'Two parcels to deliver! The belts can carry a box for you, but watch where they let go of it.',
+    map: [
+      'S..#......',
+      '.B.>>>>..x',
+      '...#......',
+      '##.###.##.',
+      '..........',
+      '.B..#..*..',
+      '....#.....',
+      '..x...~~~~',
+      '....#.~...',
+      '~~..#....G',
+    ],
+  },
+  {
+    name: 'Grand tour', part: 'Mission', facing: 'E', round: 5,
+    tip: 'Visit the checkpoints in order: 1, 2, 3, 4. Two robots are on patrol, so look at their cards first.',
+    map: [
+      'S..*..2...',
+      '.#.*.##.#.',
+      '.#......#.',
+      '.###.#.##.',
+      '1....<<<<.',
+      '.##.###.#.',
+      '.#.....*.3',
+      '.#.##.#.#.',
+      '..........',
+      '*.#.4*#.*G',
+    ],
+    robots: [
+      { x: 0, y: 8, facing: 'E', program: ['F3', 'F3', 'F3', 'U'] },
+      { x: 9, y: 2, facing: 'S', program: ['F2', 'U', 'F2', 'U'] },
+    ],
+  },
+  {
+    name: 'Power station', part: 'Mission', facing: 'E', round: 5,
+    tip: 'Use the light. First it is in your way, then you need it to hold up the bridge.',
+    map: [
+      'S...#.b...',
+      '.##.#.##..',
+      '.#....#...',
+      '...#.#..#.',
+      '.#.#.##...',
+      '....|...|.',
+      'b##..~~~..',
+      '..#..~~~..',
+      '.....~~~T.',
+      '####uG==..',
+    ],
+  },
+  {
+    name: 'Night shift', part: 'Mission', facing: 'E', round: 5,
+    tip: 'The factory is asleep. Switch on the light to wake the robot and start the belts, then fetch the battery.',
+    map: [
+      '###d######',
+      'S..-...T##',
+      '...#######',
+      '.........#',
+      '##.####..#',
+      'b#.#.B.x.#',
+      '.#.#######',
+      'wwwwwww..#',
+      '~~~~~~~..#',
+      'G........#',
+    ],
+    robots: [{ x: 4, y: 5, facing: 'E', program: ['F1', 'W'], powered: true }],
+  },
+  {
+    name: 'The whole works', part: 'Mission', facing: 'E', round: 5,
+    tip: 'Everything at once! Take it one job at a time: checkpoint, box, light, battery, flag.',
+    map: [
+      'S..#d#....',
+      '.B.#.#.b..',
+      '....-....T',
+      '.x.#.#....',
+      '...#.#.*..',
+      '1.........',
+      '####.#####',
+      '~~~~=~~~~~',
+      '.>>>....*.',
+      'G..<<<...*',
+    ],
+    robots: [{ x: 9, y: 5, facing: 'W', program: ['F3', 'F3', 'F2', 'U'] }],
   },
 ];

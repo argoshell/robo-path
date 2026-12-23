@@ -1,26 +1,24 @@
 import { FACTORY } from './factory-levels.js';
 import { CARDS } from './engine.js';
-import { load, beat, newRound, todo, onFlag, doorOpen, HEARTS } from './world.js';
+import { load, beat, newRound, todo, onFlag, HEARTS } from './world.js';
+import { drawBoard, show as showBoardState, other } from './draw.js';
+import { decode } from './level.js';
 import {
-  $, wait, store, beep, soundButton, icon, cardClass, robotArt, programHtml, cardButtons, levelButtons, centerLevel, showBoard, KEYS,
+  $, wait, store, beep, soundButton, icon, cardClass, programHtml, cardButtons, levelButtons, centerLevel, showBoard, KEYS,
 } from './ui.js';
 
-const CELL = 100;
-const mid = (n) => n * CELL + CELL / 2;
 const TIMES = { fall: 850, return: 400, zap: 650 };   // the rest take STEP_MS
 const STEP_MS = 400;
 const NOTES = {
   moved: [520], turn: [420], wait: [380], bump: [620, 700], blocked: [200], pickup: [660, 880],
   other: [340], belt: [260], fall: [300, 220, 150], return: [440], zap: [900, 180], bounce: [240],
 };
-const OTHERS = [
-  { name: 'Purple robot', body: '#6a55d9', plate: '#46369c' },
-  { name: 'Teal robot', body: '#128a8a', plate: '#0b5e5e' },
-  { name: 'Brown robot', body: '#9a6420', plate: '#6b4412' },
-];
-
-const solved = new Set(store.get('factory-solved', []));
-let index = 0;
+// Finished levels are kept by name. The first versions kept numbers, for the first 12 levels.
+const finished = new Set(store.get('factory-solved', []).map((n) => (typeof n === 'number' ? FACTORY[n]?.name : n)));
+const solvedNumbers = () => new Set(FACTORY.flatMap((l, i) => (finished.has(l.name) ? [i] : [])));
+const FIRST_MISSION = FACTORY.findIndex((l) => l.part === 'Mission');
+let index = 0;             // place in FACTORY, or -1 for a level from a link or from the editor
+let custom = null;         // { kind: 'shared' | 'test', code }
 let level, board, state;
 let program = [];
 let cursor = 0;
@@ -29,108 +27,10 @@ let mark = -1;             // card being played
 let shown = new Set();     // other robots whose cards are on show
 let runId = 0;             // changes whenever a run must stop
 
-/* ---------- drawing the parts that never move ---------- */
-const at = (x, y, inner, attrs = '') => `<g transform="translate(${mid(x)} ${mid(y)})" ${attrs}>${inner}</g>`;
-const FLOOR = '<rect x="-47" y="-38" width="94" height="94" rx="10" fill="#9fb4b9"/><rect x="-47" y="-47" width="94" height="94" rx="10" fill="#e6eeef"/>';
-const BLOCK = '<rect x="-47" y="-38" width="94" height="94" rx="10" fill="#1d2a31"/><rect x="-47" y="-47" width="94" height="94" rx="10" fill="#465a64"/>';
-
-const ART = {
-  '#': `${BLOCK}<path d="M-28-28h56v56h-56z" fill="none" stroke="#5d747f" stroke-width="6" stroke-linejoin="round"/>`,
-  '*': `${FLOOR}<circle r="38" fill="#1c2430"/><path d="M0-34 8-14 26-24 17-6 36 0 17 6 26 24 8 14 0 34-8 14-26 24-17 6-36 0-17-6-26-24-8-14Z" fill="#e5432d"/><circle r="9" fill="#1c2430"/>`,
-  x: `${FLOOR}<rect x="-34" y="-34" width="68" height="68" rx="6" fill="#f7dfb4" stroke="#8a5512" stroke-width="6" stroke-dasharray="14 9"/>`,
-  b: `${FLOOR}<g class="battery"><rect x="-8" y="-34" width="16" height="10" rx="3" fill="#14303a"/>
-    <rect x="-19" y="-27" width="38" height="58" rx="8" fill="#1d5fa8" stroke="#14303a" stroke-width="5"/><path d="M4-17-9 5H0L-4 21 10-2H1Z" fill="#fff"/></g>`,
-  G: `${FLOOR}<g id="flag"><ellipse cx="-14" cy="34" rx="17" ry="6" fill="#9fb4b9"/>
-    <path d="M-14 33V-37" stroke="#14303a" stroke-width="7" stroke-linecap="round"/><path d="M-11-36H34L22-19 34-2H-11Z" fill="#1f7440"/></g>`,
-  T: `${BLOCK}<circle r="30" fill="#14303a" stroke="#fff" stroke-width="6"/><circle class="lamp" r="16"/>`,
-  D: `${FLOOR}<path d="M-47-30V30M47-30V30" stroke="#14303a" stroke-width="10" stroke-linecap="round"/>
-    <g class="shut"><rect x="-44" y="-22" width="88" height="44" rx="6" fill="#ffcf4d" stroke="#14303a" stroke-width="6"/>
-    <path d="M-26 19-8-19M-2 19 16-19M22 19 36-10" stroke="#14303a" stroke-width="9"/></g>`,
-};
-// Three arrows per tile, sliding by one arrow and repeating, so they flow from belt to belt without a jump.
-const TREAD = [0, 1, 2, 3].map((n) => `M-20 ${-32 + (n * CELL) / 3} 0 ${-50 + (n * CELL) / 3} 20 ${-32 + (n * CELL) / 3}`).join('');
-const belt = (quarter) => `${FLOOR}<g transform="rotate(${quarter * 90})">
-  <svg x="-36" y="-50" width="72" height="100" viewBox="-36 -50 72 100"><rect x="-36" y="-50" width="72" height="100" fill="#4d5f68"/>
-  <path class="tread" d="${TREAD}" fill="none" stroke="#ffcf4d" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></svg></g>`;
-const laser = (quarter) => `${BLOCK}<g transform="rotate(${quarter * 90})"><rect x="-17" y="-46" width="34" height="58" rx="8" fill="#14303a"/>
-  <rect x="-10" y="-47" width="20" height="16" rx="4" fill="#ff5a45"/></g>`;
-const checkpoint = (n) => `${FLOOR}<g class="check" data-n="${n}"><circle r="33" fill="#fff" stroke="#14303a" stroke-width="6"/>
-  <text y="15" text-anchor="middle" font-size="42" font-weight="700" fill="#14303a">${n}</text></g>`;
-// The small arrows show which way a bump on that side turns the mirror.
-const nudge = (deg) => `<path transform="rotate(${deg})" d="M-39 13V-8M-46-2l7-9 7 9" fill="none" stroke="#14303a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-const nudgeBack = (deg) => `<path transform="rotate(${deg})" d="M-39-13V8M-46 2l7 9 7-9" fill="none" stroke="#14303a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-const MIRROR = `${FLOOR}${nudge(0)}${nudge(180)}${nudgeBack(90)}${nudgeBack(270)}<circle r="29" fill="#b9d3da"/>
-  <g class="bar"><rect x="-31" y="-7" width="62" height="14" rx="7" fill="#fff" stroke="#14303a" stroke-width="5"/></g>`;
-const BOX = `<rect x="-35" y="-35" width="70" height="70" rx="7" fill="#b9772b" stroke="#6b4412" stroke-width="6"/>
-  <path d="M-32-12H32M-32 12H32" stroke="#6b4412" stroke-width="5"/>`;
-
-function tileArt(c) {
-  if ('^>v<'.includes(c)) return belt('^>v<'.indexOf(c));
-  if ('urdl'.includes(c)) return laser('urdl'.indexOf(c));
-  if (c >= '1' && c <= '9') return checkpoint(c);
-  return c === 'm' ? '' : ART[c] ?? FLOOR;
-}
-
-function drawBoard() {
-  const pad = 40;
-  const tiles = [...board.tiles].filter(([, c]) => c !== '~');
-  const group = (raised) => tiles.filter(([, c]) => 'urdlT#'.includes(c) === raised).map(([k, c]) => {
-    const [x, y] = k.split(',').map(Number);
-    return at(x, y, tileArt(c), `data-tile="${k}" data-kind="${c}"`);
-  }).join('');
-  const svg = $('board');
-  svg.setAttribute('viewBox', `${-pad} ${-pad} ${board.w * CELL + pad * 2} ${board.h * CELL + pad * 2}`);
-  svg.innerHTML = `${group(false)}
-    ${at(board.start.x, board.start.y, '<circle r="42" fill="none" stroke="#9fb4b9" stroke-width="5" stroke-dasharray="10 9"/>')}
-    ${state.mirrors.map((m) => at(m.x, m.y, MIRROR, 'class="mirror"')).join('')}
-    <path id="glow"/><path id="beam"/>
-    ${group(true)}
-    ${state.boxes.map((_, i) => `<g class="thing" id="box${i}">${BOX}</g>`).join('')}
-    ${state.npcs.map((_, i) => `<g class="thing npc" id="npc${i}" data-npc="${i}">${robotArt(OTHERS[i % OTHERS.length].body, OTHERS[i % OTHERS.length].plate)}</g>`).join('')}
-    <g class="thing" id="player0">${robotArt()}</g>`;
-}
-
-/* ---------- drawing the parts that change ---------- */
-const jumps = new Map();   // how often each thing has been put back, to know when not to slide
-
-function place(id, e, fresh) {
-  const el = $(id);
-  const still = fresh || jumps.get(id) !== e.jumps;
-  jumps.set(id, e.jumps);
-  el.classList.toggle('still', still);
-  el.classList.toggle('under', !!e.sunk);
-  el.style.transform = `translate(${mid(e.x)}px, ${mid(e.y)}px) rotate(${(e.angle ?? 0) * 90}deg) scale(${e.sunk ? 0.5 : 1})`;
-  if (still) { el.getBoundingClientRect(); el.classList.remove('still'); }
-}
-
-function show(s, fresh = false) {
-  s.players.forEach((p, i) => {
-    place(`player${i}`, p, fresh);
-    $(`player${i}`).classList.toggle('zapped', !!s.zapped?.includes(i));
-  });
-  s.npcs.forEach((r, i) => place(`npc${i}`, r, fresh));
-  s.boxes.forEach((b, i) => place(`box${i}`, b, fresh));
-  document.querySelectorAll('.mirror .bar').forEach((bar, i) => {
-    const m = s.mirrors[i];
-    bar.classList.toggle('still', fresh);
-    bar.style.transform = `rotate(${(state0.mirrors[i].turn + (m.angle ?? 0)) * 45}deg)`;
-    if (fresh) { bar.getBoundingClientRect(); bar.classList.remove('still'); }
-  });
-  const d = s.beams.map((points) => `M${points.map(([x, y]) => `${mid(x)} ${mid(y)}`).join('L')}`).join('');
-  $('beam').setAttribute('d', d);
-  $('glow').setAttribute('d', d);
-  document.querySelectorAll('[data-tile]').forEach((el) => {
-    const [x, y] = el.dataset.tile.split(',').map(Number);
-    const { kind } = el.dataset;
-    if (kind === 'D') el.classList.toggle('open', doorOpen(s, x, y));
-    if (kind === 'T') el.classList.toggle('lit', s.lit.includes(el.dataset.tile));
-    if (kind === 'b') el.classList.toggle('got', s.players[0].got.includes(el.dataset.tile));
-    if (kind >= '1' && kind <= '9') el.classList.toggle('done', Number(kind) < s.players[0].next);
-  });
+function show(s) {
+  showBoardState(board, s);
   showStatus(s);
 }
-
-let state0;   // the level as it began
 
 function showStatus(s) {
   const p = s.players[0];
@@ -147,7 +47,7 @@ function showStatus(s) {
 function showOthers() {
   $('others').hidden = !state.npcs.length;
   $('others').innerHTML = state.npcs.map((r, i) => {
-    const { name, body } = OTHERS[i % OTHERS.length];
+    const { name, body } = other(i);
     const open = shown.has(i);
     const cards = r.program.map((id, n) => `<li class="${cardClass(id)} ${n === r.pc ? 'next' : ''}" role="img"
       aria-label="${CARDS[id].label}${n === r.pc ? ', next' : ''}">${icon(id)}</li>`).join('');
@@ -160,7 +60,8 @@ function describe() {
   const names = {
     '#': 'Wall', '*': 'Trap', '~': 'Water', '^': 'Belt going up', '>': 'Belt going right', v: 'Belt going down', '<': 'Belt going left',
     u: 'Laser firing up', r: 'Laser firing right', d: 'Laser firing down', l: 'Laser firing left',
-    T: 'Laser target', D: 'Door', G: 'Flag', b: 'Battery', x: 'Place for a box',
+    n: 'Power belt going up', e: 'Power belt going right', s: 'Power belt going down', w: 'Power belt going left',
+    '=': state.open ? 'Bridge' : 'Bridge, not there now', T: 'Laser target', D: 'Door', G: 'Flag', b: 'Battery', x: 'Place for a box',
   };
   const place = (x, y) => `column ${x + 1}, row ${y + 1}`;
   const face = (e) => ['up', 'right', 'down', 'left'][((e.angle % 4) + 4) % 4];
@@ -172,11 +73,11 @@ function describe() {
   const p = state.players[0];
   $('board').setAttribute('aria-label', [
     `Factory floor, ${board.w} columns by ${board.h} rows. Your robot is at ${place(p.x, p.y)}, facing ${face(p)}.`,
-    ...state.npcs.map((r, i) => `${OTHERS[i % OTHERS.length].name} at ${place(r.x, r.y)}, facing ${face(r)}.`),
+    ...state.npcs.map((r, i) => `${other(i).name} at ${place(r.x, r.y)}, facing ${face(r)}${r.powered && !state.open ? ', asleep' : ''}.`),
     ...state.boxes.map((b) => `Box at ${place(b.x, b.y)}.`),
     ...state.mirrors.map((m) => `Mirror at ${place(m.x, m.y)}, ${['flat', 'slanting down to the right', 'upright', 'slanting up to the right'][m.turn]}.`),
     ...[...found].map(([name, list]) => `${name}: ${list.join('; ')}.`),
-    board.sensors.length ? `The door is ${state.open ? 'open' : 'shut'}.` : '',
+    board.sensors.length ? `The power is ${state.open ? 'on' : 'off'}.` : '',
   ].join(' '));
 }
 
@@ -190,38 +91,59 @@ function render() {
   $('cards').querySelectorAll('button').forEach((b) => { b.disabled = phase !== 'edit' || full; });
   $('clear').disabled = phase !== 'edit' || !program.length;
   $('go').textContent = {
-    edit: 'Go!', running: 'Playing...', lost: 'Try again', won: index === FACTORY.length - 1 ? 'Back to the first level' : 'Next level',
+    edit: 'Go!', running: 'Playing...', lost: 'Try again', won: custom ? { shared: 'Play again', test: 'Back to the editor' }[custom.kind]
+      : index === FACTORY.length - 1 ? 'Back to the first level' : 'Next level',
   }[phase];
   $('go').disabled = busy || (phase === 'edit' && !program.length);
-  $('levels').innerHTML = levelButtons(FACTORY, index, solved);
+  $('levels').innerHTML = levelButtons(FACTORY, index, solvedNumbers(), (i) => (i < FIRST_MISSION ? i + 1 : `M${i - FIRST_MISSION + 1}`));
   showOthers();
 }
 
 function restart() {
   runId++;
   ({ board, state } = load(level));
-  state0 = state;
   program = [];
   cursor = 0;
   mark = -1;
   phase = 'edit';
-  jumps.clear();
-  drawBoard();
-  show(state, true);
+  drawBoard(board, state);
+  showStatus(state);
   describe();
-  say(level.tip);
+  say(level.tip || 'Can you get me to the flag?');
   render();
 }
 
 function loadLevel(i) {
   index = i;
-  level = FACTORY[i];
-  shown = new Set();
+  custom = null;
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   store.set('factory-level', i);
-  $('name').textContent = `${level.part}: ${level.name}`;
+  open(FACTORY[i], `${FACTORY[i].part}: ${FACTORY[i].name}`);
+  centerLevel($('levels'), i);
+}
+
+// Links look like #level=... for a shared level and #test=... for one being tried from the editor.
+function loadLink() {
+  const [, kind, code] = location.hash.match(/^#(level|test)=(.+)$/) ?? [];
+  if (!kind) return false;
+  index = -1;
+  try {
+    const shared = decode(code);
+    custom = { kind: kind === 'test' ? 'test' : 'shared', code };
+    open(shared, `${kind === 'test' ? 'Testing' : 'Shared level'}: ${shared.name || 'No name'}`);
+  } catch (e) {
+    loadLevel(0);
+    say(`${e.message} Ask for the link again, or play one of these levels.`);
+  }
+  return true;
+}
+
+function open(next, title) {
+  level = next;
+  shown = new Set();
+  $('name').textContent = title;
   $('cards').innerHTML = cardButtons(level.cards ?? Object.keys(CARDS));
   restart();
-  centerLevel($('levels'), i);
 }
 
 async function play() {
@@ -253,11 +175,16 @@ function finishRound(zapped) {
   mark = -1;
   if (state.end === 'won') {
     phase = 'won';
-    solved.add(index);
-    store.set('factory-solved', [...solved]);
+    if (custom?.kind === 'test') store.set('beaten', [...store.get('beaten', []), custom.code].slice(-50));
+    if (!custom) {
+      finished.add(level.name);
+      store.set('factory-solved', [...finished]);
+    }
     $('flag').classList.add('won');
     beep(523, 659, 784, 1047);
-    say(solved.size === FACTORY.length ? 'Hooray! You know every machine in the factory!' : 'Mission complete! I stopped right on the flag.');
+    say(custom?.kind === 'test' ? 'You beat your own level! Now you can share it from the editor.'
+      : !custom && solvedNumbers().size === FACTORY.length ? 'Hooray! You finished everything in the factory!'
+        : 'Mission complete! I stopped right on the flag.');
   } else if (state.end === 'lost') {
     phase = 'lost';
     say('Oh no, I have no hearts left. Shall we try this level again from the start?');
@@ -312,6 +239,8 @@ function toggleOther(i) {
 /* ---------- events ---------- */
 $('go').addEventListener('click', () => {
   if (phase === 'edit') play();
+  else if (phase === 'won' && custom?.kind === 'test') location.href = 'editor.html';
+  else if (phase === 'won' && custom) restart();
   else if (phase === 'won') loadLevel((index + 1) % FACTORY.length);
   else if (phase === 'lost') restart();
 });
@@ -358,5 +287,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Backspace') { e.preventDefault(); removeCard(cursor - 1); }
 });
 
+window.addEventListener('hashchange', loadLink);
+
 const saved = store.get('factory-level', 0);
-loadLevel(FACTORY[saved] ? saved : 0);
+if (!loadLink()) loadLevel(FACTORY[saved] ? saved : 0);

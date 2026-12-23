@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level editor - Robo Path</title>
+<meta name="description" content="Paint your own robot factory, test it, and share it with a link.">
+<meta name="version" content="dev">
+<meta name="theme-color" content="#0d6a80">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="editor">
+<header>
+  <h1>Level editor</h1>
+  <div class="tools">
+    <a class="plain" href="factory.html">Factory</a>
+    <button id="sound" class="plain" type="button"></button>
+  </div>
+</header>
+<main>
+  <section class="play" aria-label="Board">
+    <h2 id="name"></h2>
+    <svg id="board" tabindex="0" role="application"></svg>
+    <p id="where" class="visually-hidden" role="status"></p>
+  </section>
+  <section class="panel" aria-label="Level tools">
+    <p id="say" role="status"></p>
+    <div class="row">
+      <button id="go" type="button">Test my level</button>
+      <button id="undo" class="plain dark" type="button">Undo</button>
+    </div>
+    <div id="share">
+      <button id="share-button" class="big" type="button">Get a link to share</button>
+      <label id="link-row" hidden>Send this link to a friend
+        <input id="link" readonly>
+      </label>
+    </div>
+    <h3 id="pick">Pick something to paint</h3>
+    <div id="palette" role="group" aria-labelledby="pick"></div>
+    <section id="robots" aria-label="Robots in this level"></section>
+    <details open>
+      <summary>Level settings</summary>
+      <div class="fields">
+        <label class="wide">Name <input id="f-name" maxlength="40" autocomplete="off"></label>
+        <label class="wide">Hint for players <input id="f-tip" maxlength="140" autocomplete="off"></label>
+        <label>Columns <select id="f-w"></select></label>
+        <label>Rows <select id="f-h"></select></label>
+        <label>Cards in a round <select id="f-round"></select></label>
+      </div>
+    </details>
+    <details>
+      <summary>My levels</summary>
+      <div class="fields">
+        <label class="wide">Open <select id="mine"></select></label>
+        <button id="new" class="big" type="button">New level</button>
+        <button id="delete" class="big" type="button">Delete this level</button>
+      </div>
+    </details>
+  </section>
+</main>
+<noscript>The level editor needs JavaScript to run.</noscript>
+<script type="module" src="editor.js"></script>
+<script type="module" src="update.js"></script>
+</body>
+</html>

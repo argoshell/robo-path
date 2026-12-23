@@ -29,7 +29,18 @@
 
 - 2026-12-23: belts should be seen moving, and a banner should offer users the latest version. Both built.
 
+- 2026-12-23: "do all three, then start on the missions and level editor": the three offered machines that light can power. Built: bridges over water, belts that run only while lit, and sleeping robots, each with two tutorials.
+
 ## Chosen while building, not yet reviewed
+
+Missions and level editor (stage 2):
+
+- Six missions on 10x10 boards, 24 to 37 cards at best, all with 5 cards a round. The solver confirmed each can be finished without losing a heart.
+- One light rule for everything: all powered machines on a level need every target lit. Targets are not wired to particular machines.
+- Editor limits: boards from 3 to 14 tiles each way, 1 to 10 cards a round, 6 robots with up to 8 cards each, 9 checkpoints.
+- "Beat it first" is per exact level: any change, even to the name, means beating it again before sharing. It is a nudge for makers, not protection; someone could build a link by hand.
+- Levels are kept in the maker's browser only. Clearing browser data deletes them, but a shared link keeps working.
+- Names and hints in shared levels are written by whoever made the link and are not filtered. They show as plain text, labelled "Shared level".
 
 Robot Factory (stage 1):
 
